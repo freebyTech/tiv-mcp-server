@@ -77,7 +77,10 @@ public class Startup
     // (issuer + signing keys discovered from the authority, audience = this server's own URL).
     // An unauthenticated call is challenged by the MCP handler, whose WWW-Authenticate header
     // points the assistant at the protected resource metadata so it can find the authorization
-    // server and sign the user in.
+    // server and sign the user in. The metadata's scopes include offline_access, so the assistant
+    // also gets a refresh token; when its access token expires it is challenged again, gets a new
+    // one from the authorization server and stays signed in. Sign-in, refresh and client
+    // registration all happen at the authorization server: this server never sees a refresh token.
     services
       .AddAuthentication(options =>
       {

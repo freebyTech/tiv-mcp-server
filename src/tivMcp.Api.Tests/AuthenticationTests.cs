@@ -100,7 +100,37 @@ public class AuthenticationTests
     var root = document.RootElement;
     Assert.Equal(McpTestHost.Audience, root.GetProperty("resource").GetString());
     Assert.Equal([McpTestHost.Authority], root.GetProperty("authorization_servers").EnumerateArray().Select(e => e.GetString()));
-    Assert.Equal(["data:read", "data:write"], root.GetProperty("scopes_supported").EnumerateArray().Select(e => e.GetString()));
+    // offline_access is what makes Auth0 issue a refresh token, which keeps the assistant signed in
+    // after its access token expires.
+    Assert.Equal(["data:read", "data:write", "offline_access"], root.GetProperty("scopes_supported").EnumerateArray().Select(e => e.GetString()));
+  }
+
+  [Fact]
+  public async Task Protected_resource_metadata_at_the_root_location_is_the_same_document()
+  {
+    // Assistants that look for the metadata at the well-known root, instead of following the
+    // challenge, must be told the same, including that they may ask for a refresh token.
+    await using var host = await McpTestHost.StartAsync();
+
+    var atResourcePath = await host.Client.GetStringAsync("/.well-known/oauth-protected-resource/mcp");
+    var atRoot = await host.Client.GetStringAsync("/.well-known/oauth-protected-resource");
+
+    Assert.Equal(atResourcePath, atRoot);
+    Assert.Contains("\"offline_access\"", atRoot);
+  }
+
+  [Fact]
+  public async Task Challenge_names_no_scope_so_assistants_request_the_published_scopes()
+  {
+    // An assistant requests the scope named in the challenge when there is one, and only otherwise
+    // every scope in the metadata. A scope here would replace the published list, drop
+    // offline_access, and with it the refresh token.
+    await using var host = await McpTestHost.StartAsync();
+
+    var response = await host.Client.SendAsync(McpInitialize());
+
+    Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    Assert.DoesNotContain("scope=", response.Headers.WwwAuthenticate.ToString());
   }
 
   [Fact]
