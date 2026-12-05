@@ -39,15 +39,19 @@ The server is an OAuth 2.0 protected resource, following the MCP authorization s
 3. The assistant sends the user to the authorization server to sign in with their existing trackItsValue login and consent.
 4. The assistant calls `/mcp` with the access token. The server validates the issuer, the signature (keys discovered from the authority), the lifetime, and that the audience is this server.
 5. Tools pass the same token on to the trackItsValue API, which is configured to trust this server's audience, resolves the user, and enforces levels and privileges itself.
+6. When the access token expires, the server answers `401` again. An assistant that asked for `offline_access` holds a refresh token. It gets a new access token from the authorization server and carries on, and the user does not sign in again.
 
-Tokens issued for any other audience are rejected.
+Tokens issued for any other audience are rejected. Refresh tokens pass between the assistant and the authorization server only: this server never receives, logs or stores one.
 
-| Scope        | Meaning                                  |
-| ------------ | ---------------------------------------- |
-| `data:read`  | The assistant may read the user's data   |
-| `data:write` | The assistant may change the user's data |
+| Scope            | Meaning                                                                                       |
+| ---------------- | --------------------------------------------------------------------------------------------- |
+| `data:read`      | The assistant may read the user's data                                                        |
+| `data:write`     | The assistant may change the user's data                                                      |
+| `offline_access` | The assistant may get a refresh token and stay signed in after its access token expires. It gives no access to data |
 
-The scopes are the user's consent for the assistant. The trackItsValue API is where they are enforced.
+The data scopes are the user's consent for the assistant. The trackItsValue API is where they are enforced.
+
+`offline_access` is published even though the MCP specification (2026-07-28) says a server should leave it to the client to add. Assistants that follow the earlier rules ask only for the scopes the server publishes, and Auth0 issues a refresh token only when `offline_access` is asked for.
 
 ### Auth0 setup
 
@@ -59,8 +63,9 @@ These steps are done by hand in the Auth0 dashboard; nothing in this repository 
 4. **Register a client application** for each assistant or tool that will connect, with no client secret (Single Page or Native type), and add the client's redirect URL to its Allowed Callback URLs. Auth0 compares the URL exactly: `localhost` and `127.0.0.1` are different.
 5. **Authorize the application for the API.** On the API's Application Access tab, under User Delegated Access, authorize the application and tick both permissions. Without this Auth0 refuses the sign-in with `Client "..." is not authorized to access resource server "..."`.
 6. **Check the access token lifetime** in the API's settings. The default is 24 hours.
+7. **Allow refresh tokens**, so assistants stay signed in after the access token expires. Turn on Allow Offline Access on the API, and on each application turn on the refresh token grant, rotation and lifetimes. The exact steps and recommended values are in [docs/AUTH0-REFRESH-TOKENS.md](docs/AUTH0-REFRESH-TOKENS.md).
 
-Dynamic Client Registration is not covered here yet; the steps above use clients registered by hand.
+Dynamic Client Registration is not covered here yet; the steps above use clients registered by hand. [docs/AUTH0-REFRESH-TOKENS.md](docs/AUTH0-REFRESH-TOKENS.md) lists the settings that dynamically registered clients would need.
 
 The trackItsValue API also has to trust the MCP API's identifier as a valid audience. That is configuration of the API, not of Auth0.
 
@@ -105,7 +110,7 @@ The current Inspector needs Node 22.23.4 or newer. Open it from the link printed
 Choose the **Streamable HTTP** transport and enter `http://localhost:5200/mcp`. The Inspector will be challenged to sign in, so:
 
 - `MCPAPP__STSAUDIENCE` must be `http://localhost:5200/mcp`, with an API of that identifier at the authorization server.
-- In the Inspector's authentication settings, enter the client ID of an application registered as described under "Auth0 setup", and the scope `data:read data:write`.
+- In the Inspector's authentication settings, enter the client ID of an application registered as described under "Auth0 setup", and the scope `data:read data:write offline_access` (`offline_access` gets it a refresh token).
 - The Inspector shows the redirect URL it uses (`http://127.0.0.1:6274/oauth/callback` by default). That exact URL must be in the application's Allowed Callback URLs.
 
 After signing in, run the `get_server_info` tool to confirm the connection.
@@ -263,6 +268,7 @@ src/
   Dockerfile
 deploy/
   tiv-mcp-budget/      Helm chart
+docs/                  Operator notes, such as the Auth0 settings for refresh tokens
 Jenkinsfile
 ```
 
