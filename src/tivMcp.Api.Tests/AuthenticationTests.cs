@@ -133,6 +133,25 @@ public class AuthenticationTests
     Assert.DoesNotContain("scope=", response.Headers.WwwAuthenticate.ToString());
   }
 
+  [Theory]
+  [InlineData("GET", "/.well-known/oauth-authorization-server")]
+  [InlineData("GET", "/.well-known/openid-configuration")]
+  [InlineData("GET", "/authorize")]
+  [InlineData("POST", "/token")]
+  [InlineData("POST", "/oauth/token")]
+  [InlineData("POST", "/register")]
+  public async Task Server_is_not_an_authorization_server(string method, string path)
+  {
+    // Sign-in, refresh and client registration all happen at the authorization server named in the
+    // metadata, so a refresh token never reaches this server and cannot be logged, kept or replayed
+    // here. Rotation is between the assistant and the authorization server alone.
+    await using var host = await McpTestHost.StartAsync();
+
+    var response = await host.Client.SendAsync(new HttpRequestMessage(new HttpMethod(method), path));
+
+    Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+  }
+
   [Fact]
   public async Task Token_issued_for_this_server_is_accepted()
   {
@@ -167,13 +186,59 @@ public class AuthenticationTests
   }
 
   [Fact]
-  public async Task Expired_token_is_rejected()
+  public async Task Expired_token_is_challenged_so_the_assistant_can_refresh_it()
   {
+    // The 401 is what tells an assistant to use its refresh token: it gets a new access token from
+    // the authorization server and retries, and the user is not asked to sign in again.
     await using var host = await McpTestHost.StartAsync();
 
     var response = await host.Client.SendAsync(McpInitialize(McpTestHost.CreateToken(expires: DateTime.UtcNow.AddMinutes(-30))));
 
     Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    var challenge = response.Headers.WwwAuthenticate.ToString();
+    Assert.StartsWith("Bearer", challenge);
+    Assert.Contains("resource_metadata=", challenge);
+  }
+
+  [Fact]
+  public async Task Token_that_expired_within_the_clock_skew_is_still_accepted()
+  {
+    // Lifetime checks allow the JWT handler's default five minutes of clock skew between this
+    // server and the authorization server, so an assistant that refreshes on the first 401 (or
+    // just before expiry) is never cut off early.
+    await using var host = await McpTestHost.StartAsync();
+
+    var response = await host.Client.SendAsync(McpInitialize(McpTestHost.CreateToken(expires: DateTime.UtcNow.AddMinutes(-1))));
+
+    Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+  }
+
+  [Fact]
+  public async Task Rejected_tokens_are_never_written_to_the_log()
+  {
+    // Tokens are credentials. A token that fails validation is logged as a failure with its reason,
+    // whichever check it failed, but no part of the token itself reaches the log.
+    var logs = new RecordingLoggerProvider();
+    await using var host = await McpTestHost.StartAsync(logs: logs);
+    string[] tokens =
+    [
+      McpTestHost.CreateToken(expires: DateTime.UtcNow.AddMinutes(-30)),
+      McpTestHost.CreateToken(audience: "some-other-api"),
+      McpTestHost.CreateToken(signingKey: new RsaSecurityKey(RSA.Create(2048)) { KeyId = "test-key" }),
+    ];
+
+    foreach (var token in tokens)
+    {
+      var response = await host.Client.SendAsync(McpInitialize(token));
+      Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    Assert.Contains(logs.Entries, entry => entry.Contains(nameof(SecurityTokenExpiredException)));
+    foreach (var token in tokens)
+    {
+      var claims = token.Split('.')[1];
+      Assert.DoesNotContain(logs.Entries, entry => entry.Contains(claims));
+    }
   }
 
   [Fact]
