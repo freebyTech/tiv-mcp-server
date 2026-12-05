@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Protocols;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
@@ -40,10 +41,16 @@ internal sealed class McpTestHost : IAsyncDisposable
 
   /// <param name="tivApi">Stands in for the trackItsValue API; when omitted, any call to the API fails the test.</param>
   /// <param name="tivAgentApi">Stands in for the trackItsValue agent API; when omitted, any call to it fails the test.</param>
-  public static async Task<McpTestHost> StartAsync(HttpMessageHandler? tivApi = null, HttpMessageHandler? tivAgentApi = null)
+  /// <param name="logs">When given, receives everything the server logs, at every level.</param>
+  public static async Task<McpTestHost> StartAsync(HttpMessageHandler? tivApi = null, HttpMessageHandler? tivAgentApi = null, RecordingLoggerProvider? logs = null)
   {
     var builder = WebApplication.CreateBuilder();
     builder.WebHost.UseTestServer();
+    if (logs != null)
+    {
+      builder.Logging.AddProvider(logs);
+      builder.Logging.AddFilter<RecordingLoggerProvider>(null, LogLevel.Trace);
+    }
     builder.Configuration.AddInMemoryCollection(
       new Dictionary<string, string?>
       {
