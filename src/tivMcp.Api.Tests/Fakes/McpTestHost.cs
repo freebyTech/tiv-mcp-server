@@ -42,7 +42,13 @@ internal sealed class McpTestHost : IAsyncDisposable
   /// <param name="tivApi">Stands in for the trackItsValue API; when omitted, any call to the API fails the test.</param>
   /// <param name="tivAgentApi">Stands in for the trackItsValue agent API; when omitted, any call to it fails the test.</param>
   /// <param name="logs">When given, receives everything the server logs, at every level.</param>
-  public static async Task<McpTestHost> StartAsync(HttpMessageHandler? tivApi = null, HttpMessageHandler? tivAgentApi = null, RecordingLoggerProvider? logs = null)
+  /// <param name="settings">Extra configuration on top of the required settings.</param>
+  public static async Task<McpTestHost> StartAsync(
+    HttpMessageHandler? tivApi = null,
+    HttpMessageHandler? tivAgentApi = null,
+    RecordingLoggerProvider? logs = null,
+    IReadOnlyDictionary<string, string?>? settings = null
+  )
   {
     var builder = WebApplication.CreateBuilder();
     builder.WebHost.UseTestServer();
@@ -60,6 +66,10 @@ internal sealed class McpTestHost : IAsyncDisposable
         ["MCPAPP:STSAUDIENCE"] = Audience,
       }
     );
+    if (settings != null)
+    {
+      builder.Configuration.AddInMemoryCollection(settings);
+    }
 
     var executionEnvironment = new ExecutionEnvironment(new EnvironmentManager(), typeof(Startup).Assembly);
     var startup = new Startup(executionEnvironment, builder.Configuration);

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using freebyTech.Common.Profiling;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol;
 using RestSharp;
@@ -23,18 +24,21 @@ public class TivAgentApiClient : ITivAgentApiClient
   private readonly IUserTokenSource _userTokenSource;
   private readonly ICallReference _callReference;
   private readonly ILogger<TivAgentApiClient> _logger;
+  private readonly IProfilerService? _profiler;
 
   /// <summary>
-  /// Constructor.
+  /// Constructor. When a profiler is given, each request's time is reported to it.
   /// </summary>
   public TivAgentApiClient(
     IHttpClientFactory httpClientFactory,
     IOptions<McpAppOptions> mcpAppOptions,
     IUserTokenSource userTokenSource,
     ICallReference callReference,
-    ILogger<TivAgentApiClient> logger
+    ILogger<TivAgentApiClient> logger,
+    IProfilerService? profiler = null
   )
   {
+    _profiler = profiler;
     _userTokenSource = userTokenSource;
     _callReference = callReference;
     _logger = logger;
@@ -61,7 +65,14 @@ public class TivAgentApiClient : ITivAgentApiClient
     request.AddStringBody(jsonBody, ContentType.Json);
 
     var started = Stopwatch.GetTimestamp();
-    var response = await _restClient.ExecutePostAsync(request, cancellationToken);
+    var response =
+      _profiler == null
+        ? await _restClient.ExecutePostAsync(request, cancellationToken)
+        : await _profiler.MeasureAsync(
+          CallProfiling.AgentApiDebugId,
+          CallProfiling.RequestLabel(_callReference.Value, Method.Post, path),
+          () => _restClient.ExecutePostAsync(request, cancellationToken)
+        );
     cancellationToken.ThrowIfCancellationRequested();
 
     if (!response.IsSuccessful)
