@@ -1,5 +1,6 @@
 using freebyTech.Common.ExtensionMethods;
 using freebyTech.Common.Interfaces;
+using freebyTech.Common.Options;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
 using ModelContextProtocol.AspNetCore;
@@ -133,6 +134,16 @@ public class Startup
     services.AddScoped<IAccountEditor, AccountEditor>();
     services.AddScoped<IToolCallMeter, ToolCallMeter>();
 
+    // Optional timings, off unless debug IDs are listed in configuration (see the README).
+    services.AddProfilerService(configuration.GetSection(ProfilerOptions.SectionName));
+    services.PostConfigure<ProfilerOptions>(options =>
+    {
+      if (string.IsNullOrWhiteSpace(options.AppName))
+      {
+        options.AppName = _appName;
+      }
+    });
+
     services.AddSingleton(new ServerInfo(_appName, _fullVersion));
 
     services
@@ -148,7 +159,12 @@ public class Startup
         options.SessionMode = HttpServerSessionMode.Stateless;
       })
       // Every tool call is checked against, and counted toward, the user's monthly allowance.
-      .WithRequestFilters(filters => filters.AddCallToolFilter(ToolCallMetering.Filter))
+      .WithRequestFilters(filters =>
+      {
+        // First, so the time it reports covers the allowance check and report as well.
+        filters.AddCallToolFilter(CallProfiling.Filter);
+        filters.AddCallToolFilter(ToolCallMetering.Filter);
+      })
       .WithTools<ServerInfoTools>()
       .WithTools<BudgetTools>()
       .WithTools<AccountTools>()

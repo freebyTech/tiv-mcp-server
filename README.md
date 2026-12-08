@@ -21,7 +21,7 @@ Technologies currently used are:
 
 ## Configuration
 
-All configuration comes from environment variables. Every setting is required; the server refuses to start if one is missing, and nothing defaults to a real environment. See `.env.example`.
+All configuration comes from environment variables. Every setting in the table is required; the server refuses to start if one is missing, and nothing defaults to a real environment. See `.env.example`. The one optional group of settings is described under [Seeing where a tool call's time goes](#seeing-where-a-tool-calls-time-goes).
 
 | Variable                | Purpose                                                           |
 | ----------------------- | ----------------------------------------------------------------- |
@@ -258,6 +258,37 @@ A tool that changes a budget also says which step failed and what that means for
 | Reading from the API    | `Reading the ... failed.`        | Nothing was saved                                                                                   |
 | Editing in the agent API | `Working out the change failed.` | Nothing was saved                                                                                   |
 | Saving through the API  | `Saving the budget failed.`      | Refused (a 4xx): nothing was saved. A fault or no answer: unknown, so read the budget before retrying |
+
+## Seeing where a tool call's time goes
+
+The server can log how long each part of a tool call takes. It is off by default and is turned on per debug ID, by listing the IDs in the optional `PROFILER__DEBUGLOGGINGIDLIST` setting:
+
+| Debug ID    | What is timed                                                                  |
+| ----------- | ------------------------------------------------------------------------------ |
+| `ToolCall`  | The whole tool call, including the allowance check before it and the report after it |
+| `BudgetApi` | Each request to the trackItsValue API                                          |
+| `AgentApi`  | Each request to the trackItsValue agent API                                    |
+
+```
+PROFILER__DEBUGLOGGINGIDLIST__0=ToolCall
+PROFILER__DEBUGLOGGINGIDLIST__1=BudgetApi
+PROFILER__DEBUGLOGGINGIDLIST__2=AgentApi
+```
+
+IDs match without regard to case, and `*` turns on all of them. Each timed piece of work writes one line at Information level, starting with the tool call's reference (the same one described under [When a tool call fails](#when-a-tool-call-fails)), so the lines of one call can be found together:
+
+```
+tivMcp.Api\BudgetApi -> [Profiler] 3f9a1c2e GET usage/check took 41ms
+tivMcp.Api\BudgetApi -> [Profiler] 3f9a1c2e GET budgeting/templates took 118ms
+tivMcp.Api\BudgetApi -> [Profiler] 3f9a1c2e GET accounting/accounts/all/2026/11 took 377ms
+tivMcp.Api\BudgetApi -> [Profiler] 3f9a1c2e GET budgeting/budgets/default/2026/11 took 612ms
+tivMcp.Api\AgentApi -> [Profiler] 3f9a1c2e POST budget-agent/apply-tool took 238ms
+tivMcp.Api\BudgetApi -> [Profiler] 3f9a1c2e PUT budgeting/budgets took 351ms
+tivMcp.Api\BudgetApi -> [Profiler] 3f9a1c2e POST usage/record took 39ms
+tivMcp.Api\ToolCall -> [Profiler] 3f9a1c2e tool add_actual took 1304ms
+```
+
+A line holds the method and path of a request, never its query string, body or the user's token. The path of a budget request includes the budget's name. `PROFILER__APPNAME` changes the name at the start of the line. The timing comes from `ProfilerService` in freebyTech.Common.
 
 ## Repository layout
 

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using freebyTech.Common.Profiling;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol;
 using RestSharp;
@@ -23,12 +24,21 @@ public class TivApiClient : ITivApiClient
   private readonly IUserTokenSource _userTokenSource;
   private readonly ICallReference _callReference;
   private readonly ILogger<TivApiClient> _logger;
+  private readonly IProfilerService? _profiler;
 
   /// <summary>
-  /// Constructor.
+  /// Constructor. When a profiler is given, each request's time is reported to it.
   /// </summary>
-  public TivApiClient(IHttpClientFactory httpClientFactory, IOptions<McpAppOptions> mcpAppOptions, IUserTokenSource userTokenSource, ICallReference callReference, ILogger<TivApiClient> logger)
+  public TivApiClient(
+    IHttpClientFactory httpClientFactory,
+    IOptions<McpAppOptions> mcpAppOptions,
+    IUserTokenSource userTokenSource,
+    ICallReference callReference,
+    ILogger<TivApiClient> logger,
+    IProfilerService? profiler = null
+  )
   {
+    _profiler = profiler;
     _userTokenSource = userTokenSource;
     _callReference = callReference;
     _logger = logger;
@@ -94,7 +104,14 @@ public class TivApiClient : ITivApiClient
     request.AddHeader(TivCallFailures.ReferenceHeader, _callReference.Value);
 
     var started = Stopwatch.GetTimestamp();
-    var response = await _restClient.ExecuteAsync(request, method, cancellationToken);
+    var response =
+      _profiler == null
+        ? await _restClient.ExecuteAsync(request, method, cancellationToken)
+        : await _profiler.MeasureAsync(
+          CallProfiling.BudgetApiDebugId,
+          CallProfiling.RequestLabel(_callReference.Value, method, request.Resource),
+          () => _restClient.ExecuteAsync(request, method, cancellationToken)
+        );
     cancellationToken.ThrowIfCancellationRequested();
 
     if (!response.IsSuccessful)
