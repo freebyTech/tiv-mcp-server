@@ -160,7 +160,8 @@ public class CallProfilingTests
     var agentApi = FakeTivApi.Returning("""{"detail":"boom"}""", HttpStatusCode.InternalServerError);
     await using var host = await McpTestHost.StartAsync(Api(), agentApi, logs, DebugIds(CallProfiling.AgentApiDebugId, CallProfiling.ToolCallDebugId));
 
-    var body = """{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"add_actual","arguments":{"year":2026,"month":11,"itemDescription":"Groceries","amount":1,"description":"Aldi","date":"2026-11-22"}}}""";
+    var body =
+      """{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"add_actual","arguments":{"year":2026,"month":11,"itemDescription":"Groceries","amount":1,"description":"Aldi","date":"2026-11-22"}}}""";
     var request = new HttpRequestMessage(HttpMethod.Post, "/mcp") { Content = new StringContent(body, Encoding.UTF8, "application/json") };
     request.Headers.Accept.ParseAdd("application/json");
     request.Headers.Accept.ParseAdd("text/event-stream");

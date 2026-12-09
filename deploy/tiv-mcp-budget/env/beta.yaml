@@ -1,1 +1,7 @@
 replicaCount: 1
+
+# Timings are logged in beta, to see where a tool call spends its time.
+profilerDebugIds:
+  - ToolCall
+  - BudgetApi
+  - AgentApi

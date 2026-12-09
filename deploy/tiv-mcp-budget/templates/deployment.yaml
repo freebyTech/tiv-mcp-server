@@ -37,6 +37,12 @@ spec:
             {{- with .Values.env }}
             {{- toYaml . | nindent 12 }}
             {{- end }}
+            - name: USAGEMETERING__SYNCMODE
+              value: {{ .Values.usageSyncMode | default "Background" | quote }}
+            {{- range $index, $id := .Values.profilerDebugIds }}
+            - name: PROFILER__DEBUGLOGGINGIDLIST__{{ $index }}
+              value: {{ $id | quote }}
+            {{- end }}
           ports:
             - name: http
               containerPort: {{ .Values.service.internalPort }}

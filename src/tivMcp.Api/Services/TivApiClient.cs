@@ -46,7 +46,27 @@ public class TivApiClient : ITivApiClient
   }
 
   /// <inheritdoc />
-  public async Task<string> GetJsonAsync(string path, IReadOnlyDictionary<string, string>? query = null, CancellationToken cancellationToken = default)
+  public Task<string> GetJsonAsync(string path, IReadOnlyDictionary<string, string>? query = null, CancellationToken cancellationToken = default)
+  {
+    return ExecuteAsync(GetRequest(path, query), Method.Get, cancellationToken);
+  }
+
+  /// <inheritdoc />
+  public Task<string> GetJsonWithTokenAsync(string accessToken, string path, IReadOnlyDictionary<string, string>? query = null, CancellationToken cancellationToken = default)
+  {
+    return ExecuteAsync(GetRequest(path, query), Method.Get, cancellationToken, accessToken);
+  }
+
+  /// <inheritdoc />
+  public Task<string> PostJsonWithTokenAsync(string accessToken, string path, string jsonBody, CancellationToken cancellationToken = default)
+  {
+    var request = new RestRequest(path);
+    request.AddStringBody(jsonBody, ContentType.Json);
+
+    return ExecuteAsync(request, Method.Post, cancellationToken, accessToken);
+  }
+
+  private static RestRequest GetRequest(string path, IReadOnlyDictionary<string, string>? query)
   {
     var request = new RestRequest(path);
     if (query != null)
@@ -56,8 +76,7 @@ public class TivApiClient : ITivApiClient
         request.AddQueryParameter(parameter.Key, parameter.Value);
       }
     }
-
-    return await ExecuteAsync(request, Method.Get, cancellationToken);
+    return request;
   }
 
   /// <inheritdoc />
@@ -87,12 +106,12 @@ public class TivApiClient : ITivApiClient
     return await ExecuteAsync(request, Method.Delete, cancellationToken);
   }
 
-  private async Task<string> ExecuteAsync(RestRequest request, Method method, CancellationToken cancellationToken)
+  private async Task<string> ExecuteAsync(RestRequest request, Method method, CancellationToken cancellationToken, string? accessToken = null)
   {
     string token;
     try
     {
-      token = _userTokenSource.GetApiAccessToken();
+      token = accessToken ?? _userTokenSource.GetApiAccessToken();
     }
     catch (UserTokenUnavailableException)
     {
