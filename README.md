@@ -21,7 +21,7 @@ Technologies currently used are:
 
 ## Configuration
 
-All configuration comes from environment variables. Every setting in the table is required; the server refuses to start if one is missing, and nothing defaults to a real environment. See `.env.example`. The one optional group of settings is described under [Seeing where a tool call's time goes](#seeing-where-a-tool-calls-time-goes).
+All configuration comes from environment variables. Every setting in the table is required; the server refuses to start if one is missing, and nothing defaults to a real environment. See `.env.example`. The optional settings are described under [Monthly tool call allowance](#monthly-tool-call-allowance) and [Seeing where a tool call's time goes](#seeing-where-a-tool-calls-time-goes).
 
 | Variable                | Purpose                                                           |
 | ----------------------- | ----------------------------------------------------------------- |
@@ -231,15 +231,39 @@ plain sentence.
 
 Tool calls count toward a monthly allowance that depends on the user's plan. The trackItsValue
 API holds the count and the limits (its `mcp-tool` usage bucket); this server knows neither.
-Before a tool runs the server asks the API whether another call is allowed
-(`GET usage/check?bucket=mcp-tool`), and after a tool succeeds it reports the call
-(`POST usage/record`), both as the signed-in user.
+The server asks the API whether another call is allowed (`GET usage/check?bucket=mcp-tool`) and
+reports the calls that were made (`POST usage/record`), both as the signed-in user.
 
 - When the allowance is used up, the tool does not run and the error gives the limit, the plan
   and the date the count starts again.
 - A call that is refused, fails, or has a bad argument is not counted.
 - `get_server_info` is never counted.
 - If the check or the report itself fails, the tool call is not affected; the failure is logged.
+
+So that a tool call does not wait on two extra requests, the asking and reporting happen in the
+background by default:
+
+- A user's first tool call asks the API for their allowance. After that the server answers from
+  memory, counting each call as it is made.
+- Every few seconds a background service reports the calls made since the last report, one
+  request per active user, and takes the API's answer as the new count. That is also how calls
+  the user made elsewhere reach this server.
+- A user close to the limit can therefore get a few calls past it before the next sync. Those
+  calls are still counted, and the next sync refuses.
+- When the server stops it reports what it has counted. A server that dies loses at most one
+  interval of counts, in the user's favor.
+- To report a user's calls after their request has ended, the server keeps that user's latest
+  access token in memory until the report is made, then drops it. It is never logged or stored.
+
+The counting is done by the usage meter in `freebyTech.Common`. Its optional settings:
+
+| Variable                                | Default      | Purpose                                                                                     |
+| --------------------------------------- | ------------ | ------------------------------------------------------------------------------------------- |
+| `USAGEMETERING__SYNCMODE`               | `Background` | `Foreground` makes every tool call ask before it runs and report after, exactly, at the cost of two requests per call |
+| `USAGEMETERING__COUNTERFLUSHSECONDS`    | `5`          | How often the background service reports                                                    |
+| `USAGEMETERING__COUNTERCACHETTLSECONDS` | `5`          | How old an active user's count may get before it is asked for again                         |
+| `USAGEMETERING__COUNTERIDLEEVICTSECONDS`| `3600`       | A user who has made no call for this long is dropped from memory                            |
+| `USAGEMETERING__DEFAULTFAILMODE`        | `Open`       | `Open` lets a tool call go ahead when the allowance cannot be checked; `Closed` refuses it  |
 
 ## When a tool call fails
 
@@ -265,7 +289,7 @@ The server can log how long each part of a tool call takes. It is off by default
 
 | Debug ID    | What is timed                                                                  |
 | ----------- | ------------------------------------------------------------------------------ |
-| `ToolCall`  | The whole tool call, including the allowance check before it and the report after it |
+| `ToolCall`  | The whole tool call, including any allowance check or report made inside it    |
 | `BudgetApi` | Each request to the trackItsValue API                                          |
 | `AgentApi`  | Each request to the trackItsValue agent API                                    |
 
@@ -278,15 +302,15 @@ PROFILER__DEBUGLOGGINGIDLIST__2=AgentApi
 IDs match without regard to case, and `*` turns on all of them. Each timed piece of work writes one line at Information level, starting with the tool call's reference (the same one described under [When a tool call fails](#when-a-tool-call-fails)), so the lines of one call can be found together:
 
 ```
-tivMcp.Api\BudgetApi -> [Profiler] 3f9a1c2e GET usage/check took 41ms
 tivMcp.Api\BudgetApi -> [Profiler] 3f9a1c2e GET budgeting/templates took 118ms
 tivMcp.Api\BudgetApi -> [Profiler] 3f9a1c2e GET accounting/accounts/all/2026/11 took 377ms
 tivMcp.Api\BudgetApi -> [Profiler] 3f9a1c2e GET budgeting/budgets/default/2026/11 took 612ms
 tivMcp.Api\AgentApi -> [Profiler] 3f9a1c2e POST budget-agent/apply-tool took 238ms
 tivMcp.Api\BudgetApi -> [Profiler] 3f9a1c2e PUT budgeting/budgets took 351ms
-tivMcp.Api\BudgetApi -> [Profiler] 3f9a1c2e POST usage/record took 39ms
-tivMcp.Api\ToolCall -> [Profiler] 3f9a1c2e tool add_actual took 1304ms
+tivMcp.Api\ToolCall -> [Profiler] 3f9a1c2e tool add_actual took 1224ms
 ```
+
+The allowance requests are timed under `BudgetApi` too. A user's first tool call shows its `GET usage/check` under the tool call's reference; the background reports (`POST usage/record`) appear on their own, each sync with a reference of its own. With `USAGEMETERING__SYNCMODE=Foreground` both appear inside every tool call.
 
 A line holds the method and path of a request, never its query string, body or the user's token. The path of a budget request includes the budget's name. `PROFILER__APPNAME` changes the name at the start of the line. The timing comes from `ProfilerService` in freebyTech.Common.
 

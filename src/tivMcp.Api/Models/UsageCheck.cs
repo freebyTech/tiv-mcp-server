@@ -21,6 +21,12 @@ public class UsageCheck
   public string? Tier { get; set; }
 
   /// <summary>
+  /// How the limit is applied: "Off", "Monitor" or "Enforce", as a name or as its number (0, 1, 2).
+  /// </summary>
+  [JsonPropertyName("enforcement")]
+  public System.Text.Json.JsonElement? Enforcement { get; set; }
+
+  /// <summary>
   /// When the count starts again, in UTC.
   /// </summary>
   [JsonPropertyName("resetAtUtc")]

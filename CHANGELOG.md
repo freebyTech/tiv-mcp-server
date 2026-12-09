@@ -9,6 +9,10 @@ All notable changes to this project are recorded here. The format follows
 
 - `add_actual` and `add_actuals` now tell assistants to leave `accountLinkId` and `accountCategoryLinkId` empty unless the transaction uses a different account than the default. Passing the default account's ids made the trackItsValue API post a mirrored pair of entries in that account; the API and the agent API now also ignore such ids.
 
+### Changed
+
+- Tool calls no longer wait on the monthly allowance. The server now counts calls in memory and syncs with the trackItsValue API in the background (every 5 seconds, one request per active user), using the usage meter in `freebyTech.Common` 1.4.49.1209. Before, every tool call made a `GET usage/check` and a `POST usage/record`, which took most of a simple call's time. A user at the limit can get a few calls past it before the next sync; those calls are still counted. `USAGEMETERING__SYNCMODE=Foreground` restores the exact, per-call behavior.
+
 ### Added
 
 - Optional timings in the log, off by default. Listing the debug IDs `ToolCall`, `BudgetApi` or `AgentApi` in `PROFILER__DEBUGLOGGINGIDLIST` logs how long the whole tool call and each request to the two trackItsValue services took, each line starting with the tool call's reference. Uses `ProfilerService` from freebyTech.Common 1.4.46.

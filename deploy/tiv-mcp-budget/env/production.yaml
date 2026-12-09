@@ -1,1 +1,7 @@
 replicaCount: 2
+
+# Timings are logged in production, to see where a tool call spends its time.
+profilerDebugIds:
+  - ToolCall
+  - BudgetApi
+  - AgentApi

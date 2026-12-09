@@ -68,4 +68,19 @@ internal sealed class FakeTivApiClient : ITivApiClient
     Deletes.Add((path, jsonBody));
     return Task.FromResult(JsonToReturn);
   }
+
+  /// <summary>The access tokens given to the calls that name their own, in order.</summary>
+  public List<string> Tokens { get; } = [];
+
+  public Task<string> GetJsonWithTokenAsync(string accessToken, string path, IReadOnlyDictionary<string, string>? query = null, CancellationToken cancellationToken = default)
+  {
+    Tokens.Add(accessToken);
+    return GetJsonAsync(path, query, cancellationToken);
+  }
+
+  public Task<string> PostJsonWithTokenAsync(string accessToken, string path, string jsonBody, CancellationToken cancellationToken = default)
+  {
+    Tokens.Add(accessToken);
+    return PostJsonAsync(path, jsonBody, cancellationToken);
+  }
 }

@@ -43,4 +43,17 @@ public interface ITivApiClient
   /// <param name="cancellationToken">Cancels the call.</param>
   /// <exception cref="ModelContextProtocol.McpException">The API refused the call or could not be reached.</exception>
   Task<string> DeleteJsonAsync(string path, string jsonBody, CancellationToken cancellationToken = default);
+
+  /// <summary>
+  /// Sends a GET with the access token given, not the current request's. For work done for a user
+  /// after their request has ended (the usage sync), where there is no request to take a token from.
+  /// </summary>
+  /// <exception cref="ModelContextProtocol.McpException">The API refused the call or could not be reached.</exception>
+  Task<string> GetJsonWithTokenAsync(string accessToken, string path, IReadOnlyDictionary<string, string>? query = null, CancellationToken cancellationToken = default);
+
+  /// <summary>
+  /// Sends a POST with the access token given, not the current request's. See <see cref="GetJsonWithTokenAsync"/>.
+  /// </summary>
+  /// <exception cref="ModelContextProtocol.McpException">The API refused the call or could not be reached.</exception>
+  Task<string> PostJsonWithTokenAsync(string accessToken, string path, string jsonBody, CancellationToken cancellationToken = default);
 }

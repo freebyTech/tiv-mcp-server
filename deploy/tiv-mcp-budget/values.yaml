@@ -9,7 +9,7 @@ image:
   tag: "placeholder"
   pullPolicy: Always
   imagePullSecrets: ["registry-regcred"]
-# Every setting comes from a Kubernetes secret that is created outside this repository.
+# Every setting below comes from a Kubernetes secret that is created outside this repository.
 # Nothing environment-specific (URLs, tenants, audiences) is committed here.
 env:
   - name: MCPAPP__TIVAPIBASEURL
@@ -37,6 +37,16 @@ env:
       secretKeyRef:
         name: tiv-mcp-budget-secrets
         key: MCPAPP__ASPNETCORE_ENVIRONMENT
+# Settings that are not secrets. Per-environment overrides live in env/beta.yaml and
+# env/production.yaml.
+#
+# How tool calls are counted toward the monthly allowance (USAGEMETERING__SYNCMODE).
+# "Background": counted in memory and synced with the API every few seconds.
+# "Foreground": every tool call asks the API before it runs and reports after.
+usageSyncMode: "Background"
+# Debug IDs whose timings are logged (PROFILER__DEBUGLOGGINGIDLIST__0, __1, ...):
+# any of ToolCall, BudgetApi, AgentApi, or "*" for all. Empty logs no timings.
+profilerDebugIds: []
 nameOverride: ""
 fullnameOverride: ""
 
