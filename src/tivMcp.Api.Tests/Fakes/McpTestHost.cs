@@ -54,7 +54,9 @@ internal sealed class McpTestHost : IAsyncDisposable
     IReadOnlyDictionary<string, string?>? settings = null
   )
   {
-    var builder = WebApplication.CreateBuilder();
+    // Development, as beta runs: there the host checks at startup that every registered service
+    // can be built, which is how a service that cannot be shows up before a pod crashes on it.
+    var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Development" });
     builder.WebHost.UseTestServer();
     if (logs != null)
     {
