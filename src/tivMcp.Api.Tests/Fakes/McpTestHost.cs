@@ -26,12 +26,16 @@ internal sealed class McpTestHost : IAsyncDisposable
   public const string Audience = "https://mcp.example.test/mcp";
   public const string TivApiBaseUrl = "https://api.example.test/tiv";
   public const string TivAgentApiBaseUrl = "https://agent.example.test/agent";
+  public const string SyncModeSetting = "USAGEMETERING:SYNCMODE";
 
   private static readonly RsaSecurityKey SigningKey = new(RSA.Create(2048)) { KeyId = "test-key" };
 
   private readonly WebApplication _app;
 
   public HttpClient Client { get; }
+
+  /// <summary>The running server's services, for a test that drives a background service by hand.</summary>
+  public IServiceProvider Services => _app.Services;
 
   private McpTestHost(WebApplication app)
   {
@@ -42,9 +46,17 @@ internal sealed class McpTestHost : IAsyncDisposable
   /// <param name="tivApi">Stands in for the trackItsValue API; when omitted, any call to the API fails the test.</param>
   /// <param name="tivAgentApi">Stands in for the trackItsValue agent API; when omitted, any call to it fails the test.</param>
   /// <param name="logs">When given, receives everything the server logs, at every level.</param>
-  public static async Task<McpTestHost> StartAsync(HttpMessageHandler? tivApi = null, HttpMessageHandler? tivAgentApi = null, RecordingLoggerProvider? logs = null)
+  /// <param name="settings">Extra configuration on top of the required settings.</param>
+  public static async Task<McpTestHost> StartAsync(
+    HttpMessageHandler? tivApi = null,
+    HttpMessageHandler? tivAgentApi = null,
+    RecordingLoggerProvider? logs = null,
+    IReadOnlyDictionary<string, string?>? settings = null
+  )
   {
-    var builder = WebApplication.CreateBuilder();
+    // Development, as beta runs: there the host checks at startup that every registered service
+    // can be built, which is how a service that cannot be shows up before a pod crashes on it.
+    var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Development" });
     builder.WebHost.UseTestServer();
     if (logs != null)
     {
@@ -60,6 +72,18 @@ internal sealed class McpTestHost : IAsyncDisposable
         ["MCPAPP:STSAUDIENCE"] = Audience,
       }
     );
+    // Tests see every usage check and report as it happens, unless they name a sync mode
+    // themselves (null for the server's own default).
+    if (settings?.ContainsKey(SyncModeSetting) != true)
+    {
+      builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> { [SyncModeSetting] = "Foreground" });
+    }
+    if (settings != null)
+    {
+      // A null sync mode means "leave it to the server"; it must not reach configuration, where a
+      // null would be bound as a value.
+      builder.Configuration.AddInMemoryCollection(settings.Where(setting => setting.Key != SyncModeSetting || setting.Value != null));
+    }
 
     var executionEnvironment = new ExecutionEnvironment(new EnvironmentManager(), typeof(Startup).Assembly);
     var startup = new Startup(executionEnvironment, builder.Configuration);
@@ -88,7 +112,7 @@ internal sealed class McpTestHost : IAsyncDisposable
   /// Mints a signed access token. Defaults describe a token the server must accept; each argument
   /// lets a test break exactly one property.
   /// </summary>
-  public static string CreateToken(string issuer = Authority, string audience = Audience, DateTime? expires = null, SecurityKey? signingKey = null)
+  public static string CreateToken(string issuer = Authority, string audience = Audience, DateTime? expires = null, SecurityKey? signingKey = null, string subject = "auth0|test-user")
   {
     var expiresOn = expires ?? DateTime.UtcNow.AddMinutes(10);
     var descriptor = new SecurityTokenDescriptor
@@ -98,7 +122,7 @@ internal sealed class McpTestHost : IAsyncDisposable
       NotBefore = expiresOn.AddHours(-1),
       IssuedAt = expiresOn.AddHours(-1),
       Expires = expiresOn,
-      Claims = new Dictionary<string, object> { ["sub"] = "auth0|test-user" },
+      Claims = new Dictionary<string, object> { ["sub"] = subject },
       SigningCredentials = new SigningCredentials(signingKey ?? SigningKey, SecurityAlgorithms.RsaSha256),
     };
     return new JsonWebTokenHandler().CreateToken(descriptor);
@@ -107,6 +131,8 @@ internal sealed class McpTestHost : IAsyncDisposable
   public async ValueTask DisposeAsync()
   {
     Client.Dispose();
+    // Stopped first, as a real shutdown does, so background services get to finish their work.
+    await _app.StopAsync();
     await _app.DisposeAsync();
   }
 }
