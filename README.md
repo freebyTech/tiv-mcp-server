@@ -314,6 +314,32 @@ The allowance requests are timed under `BudgetApi` too. A user's first tool call
 
 A line holds the method and path of a request, never its query string, body or the user's token. The path of a budget request includes the budget's name. `PROFILER__APPNAME` changes the name at the start of the line. The timing comes from `ProfilerService` in freebyTech.Common.
 
+## Observability
+
+The server can report to any [OpenTelemetry](https://opentelemetry.io/) back end (Grafana, Elastic and others) through an OpenTelemetry Collector. It is all off by default and switched by environment variables, so nothing is sent anywhere unless you configure it.
+
+| Variable | Effect |
+|---|---|
+| `LOG_FORMAT=json` | Each log line is one JSON object on stdout: `timestamp`, `level`, `message`, `logger`, and `trace_id` / `span_id` when it was written during a request. Anything else, or unset, keeps the console format. |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | The collector's OTLP/HTTP address, for example `http://your-otel-collector.example:4318`. When set, traces and metrics are sent there. When unset or empty, nothing is sent. |
+| `OTEL_SDK_DISABLED=true` | Switches traces and metrics off whatever else is set. |
+| `OTEL_SERVICE_NAME` | The name the server reports under. Default `tiv-mcp-budget`. |
+| `OTEL_RESOURCE_ATTRIBUTES` | Extra attributes on everything sent, for example `deployment.environment.name=production`. |
+| `OTEL_EXPORTER_OTLP_PROTOCOL` | `http/protobuf` (the default here) or `grpc`. |
+| `OTEL_TRACES_SAMPLER`, `OTEL_TRACES_SAMPLER_ARG` | The SDK's standard sampling settings. By default every request is traced. |
+
+What is sent:
+
+- **Traces.** A span for each request to `/mcp`, a span from the MCP SDK for each MCP request (its method and, for a tool call, the tool's name), and a span for each call to the trackItsValue API and agent API. Outgoing calls carry the W3C `traceparent` header, so an API that is traced too joins the same trace. `/health` is not traced.
+- **Metrics.** Request duration and count by route and status, outgoing call duration, the MCP SDK's session and operation durations, and the .NET runtime's memory, garbage collection and thread pool numbers.
+- **`X-Trace-Id`.** Every traced response carries the trace's id in this header, so a failed call can be looked up by it.
+
+What is never sent: tool arguments, tool results, access tokens, the user's id, or the query string of a URL. A unit test sends a tool call through the server with a real exporter and checks the exported data for the user's id, the token and the result.
+
+What is sent and worth knowing about: the path of each call to the trackItsValue API, as with the timings above. The path of a budget request includes the budget's name.
+
+Logs are not exported by OTLP. They stay on stdout for a collector or `kubectl logs` to read. The Helm chart sets `LOG_FORMAT=json` and reads the collector's address from the key `OTEL_EXPORTER_OTLP_ENDPOINT` of the `tiv-mcp-budget-secrets` secret, the secret the other settings come from. The key is optional: while the secret does not have it, nothing is sent. Adding the key and restarting the pods switches telemetry on; removing it switches it off.
+
 ## Repository layout
 
 ```
