@@ -9,6 +9,7 @@ using ModelContextProtocol.AspNetCore.Authentication;
 using Serilog;
 using tivMcp.Api.Authorization;
 using tivMcp.Api.Constants;
+using tivMcp.Api.Observability;
 using tivMcp.Api.Options;
 using tivMcp.Api.Services;
 using tivMcp.Api.Services.Interfaces;
@@ -70,6 +71,9 @@ public class Startup
     {
       throw new Exception($"Invalid {McpAppOptions.SectionName} configuration: {string.Join(" ", configurationErrors)}");
     }
+
+    // Traces and metrics to an OpenTelemetry Collector; does nothing unless an endpoint is set.
+    services.AddTelemetry(Observability.Telemetry.DefaultServiceName);
 
     Log.Information($"MCP tools will call the trackItsValue API at '{mcpAppOptions.TivApiBaseUrl}'");
     Log.Information($"MCP tools will call the trackItsValue agent API at '{mcpAppOptions.TivAgentApiBaseUrl}'");
@@ -196,6 +200,8 @@ public class Startup
   {
     // First, so everything after it sees the scheme the caller actually used.
     app.UseForwardedHeaders();
+    // Early, so the id is on every response, the refused ones included.
+    app.UseMiddleware<Observability.TraceIdHeaderMiddleware>();
 
     if (_executionEnvironment.IsDevelopment() || _executionEnvironment.IsLocal())
     {

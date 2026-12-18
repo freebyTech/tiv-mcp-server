@@ -5,3 +5,7 @@ profilerDebugIds:
   - ToolCall
   - BudgetApi
   - AgentApi
+
+# Logs, traces and metrics (see values.yaml). The collector's address is not kept in this repository.
+observability:
+  environment: "production"
