@@ -47,6 +47,22 @@ usageSyncMode: "Background"
 # Debug IDs whose timings are logged (PROFILER__DEBUGLOGGINGIDLIST__0, __1, ...):
 # any of ToolCall, BudgetApi, AgentApi, or "*" for all. Empty logs no timings.
 profilerDebugIds: []
+# Logs, traces and metrics. See the README, "Observability". Not secrets.
+#   logFormat    LOG_FORMAT. "json": one JSON object per line with the trace id, for a log
+#                collector. "console": the format for a person reading a terminal.
+#   otlpEndpoint OTEL_EXPORTER_OTLP_ENDPOINT: the OTLP/HTTP address of an OpenTelemetry Collector.
+#                Leave empty here: like every other address, it is not kept in this repository.
+#   otlpEndpointSecret  Where the address is read from when otlpEndpoint is empty: a key of the
+#                secret the other settings come from. The key is optional; while the secret
+#                does not have it, the server sends no traces or metrics.
+#   environment  Reported as deployment.environment.name; the release's namespace when empty.
+observability:
+  logFormat: json
+  otlpEndpoint: ""
+  otlpEndpointSecret:
+    name: tiv-mcp-budget-secrets
+    key: OTEL_EXPORTER_OTLP_ENDPOINT
+  environment: ""
 nameOverride: ""
 fullnameOverride: ""
 

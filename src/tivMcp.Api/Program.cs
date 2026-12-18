@@ -6,6 +6,7 @@ using Serilog;
 using Serilog.Exceptions;
 using Serilog.Exceptions.Core;
 using Serilog.Sinks.SystemConsole.Themes;
+using tivMcp.Api.Observability;
 
 namespace tivMcp.Api;
 
@@ -31,12 +32,23 @@ public class Program
   /// <returns></returns>
   public static int Main(string[] args)
   {
-    Log.Logger = new LoggerConfiguration()
-      .ReadFrom.Configuration(Configuration)
-      .Enrich.FromLogContext()
-      .Enrich.WithExceptionDetails(new DestructuringOptionsBuilder().WithDefaultDestructurers())
-      .WriteTo.Console(outputTemplate: "[{Timestamp:MM-dd HH:mm:ss} {Level}] {Message:lj}{NewLine}{Exception}", theme: AnsiConsoleTheme.Literate)
-      .CreateLogger();
+    var logging = new LoggerConfiguration().ReadFrom.Configuration(Configuration).Enrich.FromLogContext();
+
+    // LOG_FORMAT=json: one JSON object per line, with the trace id, for a log collector.
+    // Anything else: the console format, for a person reading the terminal.
+    if (JsonLogFormatter.IsJson(Environment.GetEnvironmentVariable(JsonLogFormatter.FormatVariable)))
+    {
+      // The exception is written whole by the formatter; the destructured copy would repeat it.
+      logging = logging.WriteTo.Console(new JsonLogFormatter());
+    }
+    else
+    {
+      logging = logging
+        .Enrich.WithExceptionDetails(new DestructuringOptionsBuilder().WithDefaultDestructurers())
+        .WriteTo.Console(outputTemplate: "[{Timestamp:MM-dd HH:mm:ss} {Level}] {Message:lj}{NewLine}{Exception}", theme: AnsiConsoleTheme.Literate);
+    }
+
+    Log.Logger = logging.CreateLogger();
 
     try
     {
@@ -49,6 +61,7 @@ public class Program
 
       builder.Services.AddSingleton<IExecutionEnvironment>(ExecutionEnvironment);
       startup.ConfigureServices(builder.Services, builder.Configuration);
+      Log.Information(Telemetry.IsEnabled() ? "Telemetry is on: traces and metrics are sent to the configured OTLP endpoint." : "Telemetry is off: no OTLP endpoint is configured.");
 
       var app = builder.Build();
 
