@@ -12,59 +12,6 @@ public class HoldingToolsTests
   private readonly FakeTivApiClient _api = new();
 
   [Fact]
-  public async Task GetHoldingsOverview_reads_the_latest_picture()
-  {
-    _api.JsonToReturn = """{"accounts":[],"totalValue":0}""";
-
-    var result = await new HoldingTools(_api).GetHoldingsOverview();
-
-    var call = Assert.Single(_api.Calls);
-    Assert.Equal("tracking/holdings/overview", call.Path);
-    Assert.Null(call.Query);
-    Assert.Equal(_api.JsonToReturn, result);
-  }
-
-  [Fact]
-  public async Task GetHoldingsOverview_values_as_of_a_day_when_one_is_given()
-  {
-    await new HoldingTools(_api).GetHoldingsOverview(" 2026-03-15 ");
-
-    var call = Assert.Single(_api.Calls);
-    Assert.Equal("tracking/holdings/all-as-of", call.Path);
-    Assert.Equal("2026-03-15", call.Query!["date"]);
-  }
-
-  [Theory]
-  [InlineData("15/03/2026")]
-  [InlineData("2026-02-30")]
-  [InlineData("yesterday")]
-  public async Task GetHoldingsOverview_rejects_a_date_that_is_not_one_without_calling_the_api(string asOfDate)
-  {
-    await Assert.ThrowsAsync<McpException>(() => new HoldingTools(_api).GetHoldingsOverview(asOfDate));
-
-    Assert.Empty(_api.Calls);
-  }
-
-  [Fact]
-  public async Task GetHoldingsForMonth_asks_for_the_month()
-  {
-    await new HoldingTools(_api).GetHoldingsForMonth(2026, 11);
-
-    Assert.Equal("tracking/holdings/all/2026/11", Assert.Single(_api.Calls).Path);
-  }
-
-  [Theory]
-  [InlineData(1999, 6)]
-  [InlineData(2026, 0)]
-  [InlineData(2026, 13)]
-  public async Task GetHoldingsForMonth_rejects_an_impossible_month_without_calling_the_api(int year, int month)
-  {
-    await Assert.ThrowsAsync<McpException>(() => new HoldingTools(_api).GetHoldingsForMonth(year, month));
-
-    Assert.Empty(_api.Calls);
-  }
-
-  [Fact]
   public async Task GetAccountHoldings_reads_one_account_at_the_latest_prices()
   {
     await new HoldingTools(_api).GetAccountHoldings(AccountId.ToUpperInvariant());

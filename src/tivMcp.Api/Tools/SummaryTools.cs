@@ -15,6 +15,8 @@ namespace tivMcp.Api.Tools;
 [McpServerToolType]
 public sealed class SummaryTools
 {
+  private const string HoldingsLevelNote = " Holdings unlock at a higher user level; if the user has not reached it, the call is refused with the reason.";
+
   private readonly ITivApiClient _tivApi;
   private readonly ITivAgentApiClient _tivAgentApi;
 
@@ -99,6 +101,56 @@ public sealed class SummaryTools
     // only of use for creating account transactions, which no tool here does. Compact leaves out
     // closed accounts that sat at $0.00 all month and writes an unchanged fund on one line.
     return await Summarize("budget-agent/summarize-accounts", "accounts", accountsJson, ",\"include_templates\":false,\"compact\":true", cancellationToken);
+  }
+
+  /// <summary>
+  /// GET tracking/holdings/summary (with ?date= when a day is given), then POST budget-agent/summarize-holdings
+  /// </summary>
+  [McpServerTool(Name = "get_holdings_overview", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+  [Description(
+    "Get a short text summary of everything the signed-in user holds (stocks, funds, crypto and other assets), across all of their accounts: the totals, then each account with one line per asset giving the quantity, the price and its date, the value, what was paid, the gain or loss, and how many purchase lots it is made of. "
+      + "This is the user's investment picture; use it for questions about what they own, how a position is doing, or how concentrated they are. "
+      + "Accounts and assets are listed largest first; accounts with no holdings are left out. "
+      + "Each line carries the accountId and assetDefinitionId the other holdings tools take; for the single purchase lots of one asset use list_open_lots. "
+      + "Give asOfDate to value the holdings at an earlier day's prices instead of the latest."
+      + HoldingsLevelNote
+  )]
+  public async Task<string> GetHoldingsOverview(
+    [Description("Value the holdings as of this day, written as YYYY-MM-DD. Leave empty for the latest prices.")] string? asOfDate = null,
+    CancellationToken cancellationToken = default
+  )
+  {
+    var date = ToolArguments.OptionalDate(nameof(asOfDate), asOfDate);
+    if (date == null)
+    {
+      var latestJson = await _tivApi.GetJsonAsync("tracking/holdings/summary", cancellationToken: cancellationToken);
+      return await Summarize("budget-agent/summarize-holdings", "holdings", latestJson, string.Empty, cancellationToken);
+    }
+
+    var holdingsJson = await _tivApi.GetJsonAsync("tracking/holdings/summary", new Dictionary<string, string> { ["date"] = date }, cancellationToken);
+    return await Summarize("budget-agent/summarize-holdings", "holdings", holdingsJson, $",\"as_of\":{JsonSerializer.Serialize(date)}", cancellationToken);
+  }
+
+  /// <summary>
+  /// GET tracking/holdings/summary/{year}/{month}, then POST budget-agent/summarize-holdings
+  /// </summary>
+  [McpServerTool(Name = "get_holdings_for_month", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+  [Description(
+    "Get a short text summary of everything the signed-in user holds, valued for one month, with how much each account's holdings changed in value during that month. "
+      + "The same form as get_holdings_overview. Use it for questions about a particular month; for the current picture use get_holdings_overview."
+      + HoldingsLevelNote
+  )]
+  public async Task<string> GetHoldingsForMonth(
+    [Description("The four-digit year, for example 2026.")] int year,
+    [Description("The month, 1 (January) to 12 (December).")] int month,
+    CancellationToken cancellationToken = default
+  )
+  {
+    ToolArguments.RequireYear(year);
+    ToolArguments.RequireMonth(month);
+
+    var holdingsJson = await _tivApi.GetJsonAsync($"tracking/holdings/summary/{year}/{month}", cancellationToken: cancellationToken);
+    return await Summarize("budget-agent/summarize-holdings", "holdings", holdingsJson, string.Empty, cancellationToken);
   }
 
   /// <summary>

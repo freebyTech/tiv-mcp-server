@@ -151,8 +151,8 @@ summary it writes.
 | `list_trend_items`         | `GET budgeting/lineage/groups`                    | The budget items that can be followed across months, each with its id. Needs level 4 |
 | `get_item_trends`          | `GET budgeting/lineage/trends?continuanceIds=`    | Budgeted and actual amounts per month for the given items. Needs level 4    |
 | `get_total_wealth_outlook` | `GET dashboards/total-wealth?range=`              | Wealth over time, one point per closed month                                |
-| `get_holdings_overview`    | `GET tracking/holdings/overview`, or `GET tracking/holdings/all-as-of?date=` with `asOfDate` | Everything the user holds across their accounts, with quantity, cost, price, value and gain or loss. Needs the asset tracking level |
-| `get_holdings_for_month`   | `GET tracking/holdings/all/{year}/{month}`        | The same, valued for one month, with each holding's change in that month    |
+| `get_holdings_overview`    | `GET tracking/holdings/summary` (with `?date=` for `asOfDate`), then `POST budget-agent/summarize-holdings` on the agent API | Text summary of everything the user holds: totals, then each account with one line per asset (quantity, price, value, cost, gain or loss). Needs the asset tracking level |
+| `get_holdings_for_month`   | `GET tracking/holdings/summary/{year}/{month}`, then `POST budget-agent/summarize-holdings` | The same, valued for one month, with each account's change in value that month |
 | `get_account_holdings`     | `GET tracking/holdings/account/{accountId}`       | One account's holdings, one entry per purchase lot; optional `year` and `month` |
 | `list_watched_holdings`    | `GET tracking/holdings/watched`                   | Assets the user watches but does not own                                    |
 | `list_holding_sales`       | `GET tracking/holdings/sales?accountId=`          | Sales recorded in one account, newest first; optional `assetDefinitionId`   |

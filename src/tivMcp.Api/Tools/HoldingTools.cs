@@ -8,7 +8,8 @@ namespace tivMcp.Api.Tools;
 /// Read-only tools about the signed-in user's holdings: the assets (stocks, funds, crypto and
 /// others) held in their accounts, what was sold, and the tax picture. Each one calls a single
 /// trackItsValue API endpoint and returns its JSON unchanged. Holdings unlock at a higher user
-/// level; below it the API refuses the call and says why.
+/// level; below it the API refuses the call and says why. The whole picture in brief,
+/// get_holdings_overview and get_holdings_for_month, is in <see cref="SummaryTools"/>.
 /// </summary>
 [McpServerToolType]
 public sealed class HoldingTools
@@ -26,56 +27,12 @@ public sealed class HoldingTools
   }
 
   /// <summary>
-  /// GET tracking/holdings/overview, or GET tracking/holdings/all-as-of?date=
-  /// </summary>
-  [McpServerTool(Name = "get_holdings_overview", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
-  [Description(
-    "Get everything the signed-in user holds, across all of their accounts: each account with its holdings (the asset, quantity, what was paid, the current price and value, and the gain or loss), and the totals. "
-      + "This is the user's investment picture; use it for questions about what they own, how a position is doing, or how concentrated they are. "
-      + "Give asOfDate to value the holdings at an earlier day's prices instead of the latest."
-      + LevelNote
-  )]
-  public Task<string> GetHoldingsOverview(
-    [Description("Value the holdings as of this day, written as YYYY-MM-DD. Leave empty for the latest prices.")] string? asOfDate = null,
-    CancellationToken cancellationToken = default
-  )
-  {
-    var date = ToolArguments.OptionalDate(nameof(asOfDate), asOfDate);
-    if (date == null)
-    {
-      return _tivApi.GetJsonAsync("tracking/holdings/overview", cancellationToken: cancellationToken);
-    }
-
-    return _tivApi.GetJsonAsync("tracking/holdings/all-as-of", new Dictionary<string, string> { ["date"] = date }, cancellationToken);
-  }
-
-  /// <summary>
-  /// GET tracking/holdings/all/{year}/{month}
-  /// </summary>
-  [McpServerTool(Name = "get_holdings_for_month", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
-  [Description(
-    "Get everything the signed-in user holds, valued for one month, with how each holding's value changed during that month. "
-      + "Use it for questions about a particular month; for the current picture use get_holdings_overview."
-      + LevelNote
-  )]
-  public Task<string> GetHoldingsForMonth(
-    [Description("The four-digit year, for example 2026.")] int year,
-    [Description("The month, 1 (January) to 12 (December).")] int month,
-    CancellationToken cancellationToken = default
-  )
-  {
-    ToolArguments.RequireYear(year);
-    ToolArguments.RequireMonth(month);
-
-    return _tivApi.GetJsonAsync($"tracking/holdings/all/{year}/{month}", cancellationToken: cancellationToken);
-  }
-
-  /// <summary>
   /// GET tracking/holdings/account/{accountId}?year=&amp;month=
   /// </summary>
   [McpServerTool(Name = "get_account_holdings", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
   [Description(
-    "Get the holdings of one of the signed-in user's accounts, one entry per purchase lot. "
+    "Get the holdings of one of the signed-in user's accounts in full, one entry per purchase lot with its transactions. "
+      + "This can be very large for an account with a long history: for what the user holds use get_holdings_overview, and for the lots of one asset use list_open_lots. "
       + "Take accountId from list_accounts or get_holdings_overview. Give year and month together to value the holdings at that month's prices."
       + LevelNote
   )]
