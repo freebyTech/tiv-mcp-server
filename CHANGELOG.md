@@ -7,6 +7,7 @@ All notable changes to this project are recorded here. The format follows
 
 ### Fixed
 
+- `get_holdings_overview` and `get_holdings_for_month` now return a short text summary: totals, then each account with one line per asset. They returned the API's full holdings JSON, with every purchase lot and its transactions, which for a user with a long history ran to megabytes and could not be read by an assistant. The same pattern as `get_budget_summary` and `get_accounts_summary`: the JSON comes from the trackItsValue API (`tracking/holdings/summary`) and the agent API (`budget-agent/summarize-holdings`) turns it into text. For single lots use `list_open_lots` or `get_account_holdings`.
 - `add_actual` and `add_actuals` now tell assistants to leave `accountLinkId` and `accountCategoryLinkId` empty unless the transaction uses a different account than the default. Passing the default account's ids made the trackItsValue API post a mirrored pair of entries in that account; the API and the agent API now also ignore such ids.
 
 ### Changed
