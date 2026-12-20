@@ -78,6 +78,9 @@ public class ToolsEndToEndTests
     "update_account_transaction",
   ];
 
+  // Tools that change the user's holdings. Each is one request to the API, which saves it or refuses it.
+  private static readonly string[] HoldingEditTools = ["add_holding", "lookup_asset", "remove_holding", "update_holding"];
+
   // Tools that change the user's data. Assistants are told so, and may ask the user first.
   private static readonly string[] WriteTools =
   [
@@ -111,6 +114,7 @@ public class ToolsEndToEndTests
     "update_item",
     "verify_account_transactions",
     .. AccountManagementTools,
+    .. HoldingEditTools,
   ];
 
   // Write tools that only ever add something; every other write tool replaces or removes data.
@@ -122,8 +126,10 @@ public class ToolsEndToEndTests
     "add_actuals",
     "add_category",
     "add_item",
+    "add_holding",
     "create_account",
     "create_budget",
+    "lookup_asset",
     "transfer_between_accounts",
   ];
 
@@ -786,7 +792,8 @@ public class ToolsEndToEndTests
     // create_budget saves through a different call, which either makes the whole budget or nothing.
     // verify_account_transactions saves no budget, and says itself that repeating it is safe.
     Assert.All(
-      WriteTools.Except(["create_budget", "verify_account_transactions"]).Except(AccountManagementTools),
+      // The holdings tools save no budget either: each is one request the API saves whole or refuses.
+      WriteTools.Except(["create_budget", "verify_account_transactions"]).Except(AccountManagementTools).Except(HoldingEditTools),
       name => Assert.Contains("check with get_budget_summary before retrying", descriptions[name])
     );
     // The account tools that save through the account page's Save say the same about the accounts.
