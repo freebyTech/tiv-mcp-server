@@ -176,6 +176,37 @@ public class AuthenticationTests
   }
 
   [Fact]
+  public async Task Token_for_an_additional_audience_is_accepted_only_when_that_audience_is_configured()
+  {
+    // Off by default (the test above). A deployment may name further audiences, for a first-party
+    // service that calls the tools with the token a user got by signing in to the website.
+    var settings = new Dictionary<string, string?> { ["MCPAPP:STSADDITIONALAUDIENCES"] = " the-api , another-api " };
+    await using var host = await McpTestHost.StartAsync(settings: settings);
+
+    var forTheApi = await host.Client.SendAsync(McpInitialize(McpTestHost.CreateToken(audience: "the-api")));
+    var forThisServer = await host.Client.SendAsync(McpInitialize(McpTestHost.CreateToken()));
+    var forSomethingElse = await host.Client.SendAsync(McpInitialize(McpTestHost.CreateToken(audience: "some-other-api")));
+
+    Assert.Equal(HttpStatusCode.OK, forTheApi.StatusCode);
+    Assert.Equal(HttpStatusCode.OK, forThisServer.StatusCode);
+    Assert.Equal(HttpStatusCode.Unauthorized, forSomethingElse.StatusCode);
+  }
+
+  [Fact]
+  public async Task Additional_audiences_do_not_change_what_assistants_are_told_to_ask_for()
+  {
+    var settings = new Dictionary<string, string?> { ["MCPAPP:STSADDITIONALAUDIENCES"] = "the-api" };
+    await using var host = await McpTestHost.StartAsync(settings: settings);
+
+    var response = await host.Client.GetAsync("/.well-known/oauth-protected-resource");
+
+    Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    var body = await response.Content.ReadAsStringAsync();
+    Assert.Contains(McpTestHost.Audience, body);
+    Assert.DoesNotContain("the-api", body);
+  }
+
+  [Fact]
   public async Task Token_from_another_issuer_is_rejected()
   {
     await using var host = await McpTestHost.StartAsync();

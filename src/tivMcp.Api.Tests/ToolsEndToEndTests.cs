@@ -17,11 +17,17 @@ public class ToolsEndToEndTests
 {
   private static readonly string[] ReadOnlyTools =
   [
+    "get_account_holdings",
+    "get_account_holdings_journal",
     "get_accounts_overview",
     "get_accounts_summary",
     "get_available_accounts",
     "get_budget",
     "get_budget_summary",
+    "get_holding_sale_lines",
+    "get_holdings_for_month",
+    "get_holdings_overview",
+    "get_holdings_tax_summary",
     "get_item_trends",
     "get_months_status",
     "get_server_info",
@@ -30,7 +36,10 @@ public class ToolsEndToEndTests
     "list_account_options",
     "list_accounts",
     "list_budgets",
+    "list_holding_sales",
+    "list_holdings_tax_years",
     "list_trend_items",
+    "list_watched_holdings",
   ];
 
   // Tools that change the user's accounts the way the website's account page does.
