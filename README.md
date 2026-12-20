@@ -177,6 +177,19 @@ summary it writes.
 | `list_trend_groupings`     | `GET budgeting/lineage/groupings`                 | The user's saved selections of items to follow together. Needs level 4      |
 | `list_notifications`       | `GET notifications`                               | The user's notifications, newest first; by default only those not dismissed |
 
+### Changing holdings
+
+Each of these is one request to the trackItsValue API, which saves it or refuses it; nothing is worked out here.
+The API tells the user's open pages that their holdings changed, so the website marks the lot. Selling, swapping
+and transferring holdings are not offered: they have tax consequences the website walks the user through.
+
+| Tool             | API endpoint                              | Description                                                                 |
+| ---------------- | ----------------------------------------- | --------------------------------------------------------------------------- |
+| `lookup_asset`   | `POST tracking/assets/definitions/lookup` | Make an asset known by its ticker symbol and get its `assetDefinitionId`. Returns the one already known when there is one |
+| `add_holding`    | `POST tracking/holdings`                  | Add one purchase lot to an account, or a watched asset when no account is given. `recordWithdrawal` also records the cost as a withdrawal from the account's cash |
+| `update_holding` | `PUT tracking/holdings/{holdingId}`       | Correct a lot. Every field is replaced, so read it with `get_holding` first  |
+| `remove_holding` | `DELETE tracking/holdings/{holdingId}`    | Remove a lot recorded by mistake. Refused when the lot has recorded sales    |
+
 ### Changing a budget
 
 Each of these mirrors a tool of the agent API, with the same name and arguments, plus the year,
