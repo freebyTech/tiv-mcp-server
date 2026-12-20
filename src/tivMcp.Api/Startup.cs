@@ -78,6 +78,10 @@ public class Startup
     Log.Information($"MCP tools will call the trackItsValue API at '{mcpAppOptions.TivApiBaseUrl}'");
     Log.Information($"MCP tools will call the trackItsValue agent API at '{mcpAppOptions.TivAgentApiBaseUrl}'");
     Log.Information($"MCP server will be validating against '{mcpAppOptions.StsAuthority}' for audience '{mcpAppOptions.StsAudience}'");
+    if (mcpAppOptions.AdditionalAudiences().Count > 0)
+    {
+      Log.Information($"MCP server also accepts tokens for: '{string.Join("', '", mcpAppOptions.AdditionalAudiences())}'");
+    }
 
     // The server is an OAuth protected resource. Incoming bearer tokens are validated as JWTs
     // (issuer + signing keys discovered from the authority, audience = this server's own URL).
@@ -97,6 +101,14 @@ public class Startup
       {
         options.Authority = mcpAppOptions.StsAuthority;
         options.Audience = mcpAppOptions.StsAudience;
+        // Off unless configured: tokens issued for another audience (the trackItsValue API's) from
+        // a first-party service acting for a signed-in user. The protected resource metadata
+        // below still names only this server, so assistants keep asking for its own audience.
+        var additionalAudiences = mcpAppOptions.AdditionalAudiences();
+        if (additionalAudiences.Count > 0)
+        {
+          options.TokenValidationParameters.ValidAudiences = additionalAudiences;
+        }
       })
       .AddMcp(options =>
       {
@@ -185,6 +197,7 @@ public class Startup
       .WithTools<AccountEditTools>()
       .WithTools<AccountManagementTools>()
       .WithTools<UserTools>()
+      .WithTools<HoldingTools>()
       .WithTools<SummaryTools>()
       .WithTools<BudgetEditTools>()
       .WithTools<BudgetSetupTools>()

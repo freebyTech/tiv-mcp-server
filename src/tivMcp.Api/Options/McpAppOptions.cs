@@ -36,4 +36,24 @@ public class McpAppOptions
   /// resource in the OAuth protected resource metadata, so assistants request tokens for it.
   /// </summary>
   public string StsAudience { get; set; }
+
+  /// <summary>
+  /// Further audiences whose tokens are accepted, separated by commas, pulled from the environment
+  /// variable MCPAPP__STSADDITIONALAUDIENCES. Empty by default: only tokens issued for this server
+  /// are accepted. Set it only to audiences the trackItsValue API itself accepts, for a first-party
+  /// service that calls the tools for a user who signed in to the website (their token was issued
+  /// for the API, and this server only ever passes it on to that API).
+  /// </summary>
+  public string StsAdditionalAudiences { get; set; }
+
+  /// <summary>
+  /// <see cref="StsAdditionalAudiences"/> as a list, without blanks or repeats.
+  /// </summary>
+  public IReadOnlyList<string> AdditionalAudiences()
+  {
+    return (StsAdditionalAudiences ?? string.Empty)
+      .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+      .Distinct(StringComparer.Ordinal)
+      .ToList();
+  }
 }

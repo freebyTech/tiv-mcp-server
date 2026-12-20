@@ -69,6 +69,22 @@ public static class ToolArguments
     return trimmed;
   }
 
+  /// <summary>Checks an id was given as a GUID, and returns it in the usual lower-case form.</summary>
+  public static string RequireId(string name, string? value)
+  {
+    if (!Guid.TryParse(value?.Trim(), out var id) || id == Guid.Empty)
+    {
+      throw new McpException($"{name} must be an id as another tool returned it, for example 3f2504e0-4f89-11d3-9a0c-0305e82c3301.");
+    }
+    return id.ToString("D");
+  }
+
+  /// <summary>Checks an optional id, treating blank as not given.</summary>
+  public static string? OptionalId(string name, string? value)
+  {
+    return string.IsNullOrWhiteSpace(value) ? null : RequireId(name, value);
+  }
+
   /// <summary>Trims optional text, treating blank as not given.</summary>
   public static string? OptionalText(string name, string? value)
   {

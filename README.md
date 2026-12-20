@@ -29,6 +29,7 @@ All configuration comes from environment variables. Every setting in the table i
 | `MCPAPP__TIVAGENTAPIBASEURL` | Base URL of the trackItsValue agent API, which writes the compact summaries |
 | `MCPAPP__STSAUTHORITY`  | OAuth authorization server (Auth0 tenant URL) that issues the tokens this server accepts |
 | `MCPAPP__STSAUDIENCE`   | This server's own public URL including `/mcp`. Tokens must be issued for it, and it is published as the OAuth resource |
+| `MCPAPP__STSADDITIONALAUDIENCES` | Optional. Further audiences whose tokens are accepted, separated by commas. Empty by default: only tokens issued for this server are accepted. See "Calls from a first-party service" |
 
 ## Sign-in and authorization
 
@@ -122,6 +123,15 @@ each keep their own job: the trackItsValue API owns the data and decides what a 
 and the trackItsValue agent API owns the conversion between the API's JSON and the compact form
 an assistant works with. No budget rules live here.
 
+### Calls from a first-party service
+
+An assistant signs the user in for this server's own audience (`MCPAPP__STSAUDIENCE`), and by default a token issued
+for anything else is refused. A service of your own that already holds the token a user got by signing in to the
+website (issued for the trackItsValue API's audience) can be allowed to call the tools with it: name that audience in
+`MCPAPP__STSADDITIONALAUDIENCES`. Only name audiences the trackItsValue API itself accepts. This server does nothing
+with a token except pass it to that API, so such a token opens nothing here that it does not already open there; the
+API still decides what the user may do. The protected resource metadata keeps naming only this server's audience.
+
 ### Reading
 
 Most read tools call a single trackItsValue API endpoint and return its JSON unchanged. The two
@@ -141,6 +151,15 @@ summary it writes.
 | `list_trend_items`         | `GET budgeting/lineage/groups`                    | The budget items that can be followed across months, each with its id. Needs level 4 |
 | `get_item_trends`          | `GET budgeting/lineage/trends?continuanceIds=`    | Budgeted and actual amounts per month for the given items. Needs level 4    |
 | `get_total_wealth_outlook` | `GET dashboards/total-wealth?range=`              | Wealth over time, one point per closed month                                |
+| `get_holdings_overview`    | `GET tracking/holdings/overview`, or `GET tracking/holdings/all-as-of?date=` with `asOfDate` | Everything the user holds across their accounts, with quantity, cost, price, value and gain or loss. Needs the asset tracking level |
+| `get_holdings_for_month`   | `GET tracking/holdings/all/{year}/{month}`        | The same, valued for one month, with each holding's change in that month    |
+| `get_account_holdings`     | `GET tracking/holdings/account/{accountId}`       | One account's holdings, one entry per purchase lot; optional `year` and `month` |
+| `list_watched_holdings`    | `GET tracking/holdings/watched`                   | Assets the user watches but does not own                                    |
+| `list_holding_sales`       | `GET tracking/holdings/sales?accountId=`          | Sales recorded in one account, newest first; optional `assetDefinitionId`   |
+| `get_holding_sale_lines`   | `GET tracking/holdings/sales/{saleId}/lines`      | The purchase lots behind one sale                                           |
+| `list_holdings_tax_years`  | `GET tracking/holdings/tax-years`                 | The tax years the user has taxable events in                                |
+| `get_holdings_tax_summary` | `GET tracking/holdings/tax-summary/{year}`        | Ordinary income, short-term and long-term gains and losses for one year     |
+| `get_account_holdings_journal` | `GET tracking/holdings/account/{accountId}/journal` | Non-financial events recorded for one account's holdings              |
 
 ### Changing a budget
 
