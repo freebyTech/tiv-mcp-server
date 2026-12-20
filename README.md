@@ -160,6 +160,22 @@ summary it writes.
 | `list_holdings_tax_years`  | `GET tracking/holdings/tax-years`                 | The tax years the user has taxable events in                                |
 | `get_holdings_tax_summary` | `GET tracking/holdings/tax-summary/{year}`        | Ordinary income, short-term and long-term gains and losses for one year     |
 | `get_account_holdings_journal` | `GET tracking/holdings/account/{accountId}/journal` | Non-financial events recorded for one account's holdings              |
+| `get_holding`              | `GET tracking/holdings/{holdingId}`               | One holding (one purchase lot) with its transactions                        |
+| `get_holding_journal`      | `GET tracking/holdings/{holdingId}/journal`       | Non-financial events recorded for one holding                               |
+| `list_open_lots`           | `GET tracking/holdings/sales/lots?accountId=&assetDefinitionId=` | The lots of one asset still held in an account, with the gain or loss a sale would realise and short or long term; optional `price` and `asOf` |
+| `search_assets`            | `GET tracking/assets/search?q=`                   | Find an asset by ticker or name; gives the `assetDefinitionId` other tools take |
+| `list_asset_classes`       | `GET tracking/assets/classes`                     | The classes of asset that are tracked                                       |
+| `get_asset_price_history`  | `GET tracking/assets/definitions/{id}/prices?fromDate=` | Daily prices of one asset between two days; `fromDate` is required, since the API otherwise returns every price it has |
+| `list_recurrences`         | `GET accounting/recurrences`                      | Everything set to repeat: paychecks, bills, payments, interest and fees     |
+| `get_account_recurrences`  | `GET accounting/accounts/{accountId}/recurrences` | What repeats in one account                                                 |
+| `get_recurrence`           | `GET accounting/recurrences/{recurrenceId}`       | One repeating entry in full                                                 |
+| `get_recurrence_expected_amount` | `GET accounting/recurrences/{id}/expected/{year}/{month}` | What a repeating entry is expected to be in a given month            |
+| `get_debt_payoff_plan`     | `GET budgeting/debt-snowball/plans/active`        | The debt payoff plan the user adopted, with progress; says so when there is none |
+| `get_account_monthly_deposits` | `GET accounting/accounts/{accountId}/monthly-deposits` | The total paid into an account in each of the months before a given month |
+| `get_account_activity_months` | `GET accounting/accounts/{accountId}/actual-months` | The months an account has transactions in                              |
+| `get_category_trends`      | `GET budgeting/lineage/category-trends?categoryTemplateId=` | Budgeted and actual per month for a whole category. Needs level 4 |
+| `list_trend_groupings`     | `GET budgeting/lineage/groupings`                 | The user's saved selections of items to follow together. Needs level 4      |
+| `list_notifications`       | `GET notifications`                               | The user's notifications, newest first; by default only those not dismissed |
 
 ### Changing a budget
 
