@@ -1,0 +1,107 @@
+{{- /*
+The internal copy: the same server, reached only inside the cluster (its Service has no Ingress),
+which also accepts tokens issued for the audiences in MCPAPP__STSADDITIONALAUDIENCES, for a
+first-party service that calls the tools with the token a user got by signing in to the website.
+The copy behind the Ingress never gets that setting. Its pods carry a name of their own, so the
+other copy's Service and Deployment do not select them.
+*/ -}}
+{{- if .Values.internal.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "tiv-mcp-budget.fullname" . }}-internal
+  labels:
+    {{- include "tiv-mcp-budget.internalLabels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.internal.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "tiv-mcp-budget.internalSelectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      annotations:
+        # The name an OpenTelemetry Collector files this pod's log lines under: the same as its traces.
+        resource.opentelemetry.io/service.name: {{ .Chart.Name | quote }}
+        {{- with .Values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      labels:
+        {{- include "tiv-mcp-budget.internalSelectorLabels" . | nindent 8 }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "tiv-mcp-budget.serviceAccountName" . }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: {{ .Chart.Name }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            {{- with .Values.env }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+            # Only this copy accepts tokens issued for other audiences (the website's sign-in).
+            - name: MCPAPP__STSADDITIONALAUDIENCES
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.internal.additionalAudiencesSecret.name | quote }}
+                  key: {{ .Values.internal.additionalAudiencesSecret.key | quote }}
+                  optional: true
+            - name: USAGEMETERING__SYNCMODE
+              value: {{ .Values.usageSyncMode | default "Background" | quote }}
+            - name: LOG_FORMAT
+              value: {{ .Values.observability.logFormat | default "json" | quote }}
+            - name: OTEL_SERVICE_NAME
+              value: {{ .Chart.Name | quote }}
+            - name: OTEL_RESOURCE_ATTRIBUTES
+              value: {{ printf "deployment.environment.name=%s,service.namespace=tiv,service.version=%s" (.Values.observability.environment | default .Release.Namespace) (.Values.image.tag | default .Chart.AppVersion | toString) | quote }}
+            - name: OTEL_EXPORTER_OTLP_PROTOCOL
+              value: "http/protobuf"
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              {{- if .Values.observability.otlpEndpoint }}
+              value: {{ .Values.observability.otlpEndpoint | quote }}
+              {{- else }}
+              # From the same secret as the other settings, if it has this key; without the key the
+              # variable is not set and the server sends no traces or metrics.
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.observability.otlpEndpointSecret.name | quote }}
+                  key: {{ .Values.observability.otlpEndpointSecret.key | quote }}
+                  optional: true
+              {{- end }}
+            {{- range $index, $id := .Values.profilerDebugIds }}
+            - name: PROFILER__DEBUGLOGGINGIDLIST__{{ $index }}
+              value: {{ $id | quote }}
+            {{- end }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.service.internalPort }}
+              protocol: TCP
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}

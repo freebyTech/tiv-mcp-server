@@ -51,6 +51,23 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
 
 {{/*
+The internal copy's labels: a name of its own, so the copy behind the Ingress does not select its pods.
+*/}}
+{{- define "tiv-mcp-budget.internalSelectorLabels" -}}
+app.kubernetes.io/name: {{ include "tiv-mcp-budget.name" . }}-internal
+app.kubernetes.io/instance: {{ .Release.Name }}
+{{- end }}
+
+{{- define "tiv-mcp-budget.internalLabels" -}}
+helm.sh/chart: {{ include "tiv-mcp-budget.chart" . }}
+{{ include "tiv-mcp-budget.internalSelectorLabels" . }}
+{{- if .Chart.AppVersion }}
+app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
+{{- end }}
+app.kubernetes.io/managed-by: {{ .Release.Service }}
+{{- end }}
+
+{{/*
 Create the name of the service account to use
 */}}
 {{- define "tiv-mcp-budget.serviceAccountName" -}}
