@@ -132,6 +132,12 @@ website (issued for the trackItsValue API's audience) can be allowed to call the
 with a token except pass it to that API, so such a token opens nothing here that it does not already open there; the
 API still decides what the user may do. The protected resource metadata keeps naming only this server's audience.
 
+Keep that setting away from the copy the internet reaches. The Helm chart can run a second copy for it
+(`internal.enabled`): the same image and settings, a Service named `<fullname>-internal` with no Ingress, and the
+only copy given `MCPAPP__STSADDITIONALAUDIENCES`. The first-party service calls
+`http://<fullname>-internal.<namespace>.svc:8080/mcp` inside the cluster; the copy behind the Ingress accepts only
+tokens issued for this server.
+
 ### Reading
 
 Most read tools call a single trackItsValue API endpoint and return its JSON unchanged. The two

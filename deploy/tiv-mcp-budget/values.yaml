@@ -32,14 +32,6 @@ env:
       secretKeyRef:
         name: tiv-mcp-budget-secrets
         key: MCPAPP__STSAUDIENCE
-  # Optional: further audiences whose tokens are accepted (see the README). While the secret has
-  # no such key, only tokens issued for this server are accepted.
-  - name: MCPAPP__STSADDITIONALAUDIENCES
-    valueFrom:
-      secretKeyRef:
-        name: tiv-mcp-budget-secrets
-        key: MCPAPP__STSADDITIONALAUDIENCES
-        optional: true
   - name: ASPNETCORE_ENVIRONMENT
     valueFrom:
       secretKeyRef:
@@ -51,6 +43,18 @@ env:
 # How tool calls are counted toward the monthly allowance (USAGEMETERING__SYNCMODE).
 # "Background": counted in memory and synced with the API every few seconds.
 # "Foreground": every tool call asks the API before it runs and reports after.
+# A second copy for callers inside the cluster (README, "Calls from a first-party service"): the
+# same image and settings, a Service named <fullname>-internal with no Ingress, and the only copy
+# given MCPAPP__STSADDITIONALAUDIENCES (further audiences whose tokens are accepted, from the
+# secret below; while the secret has no such key it accepts what the other copy accepts). The copy
+# behind the Ingress accepts only tokens issued for this server. Off by default.
+internal:
+  enabled: false
+  replicaCount: 1
+  additionalAudiencesSecret:
+    name: tiv-mcp-budget-secrets
+    key: MCPAPP__STSADDITIONALAUDIENCES
+
 usageSyncMode: "Background"
 # Debug IDs whose timings are logged (PROFILER__DEBUGLOGGINGIDLIST__0, __1, ...):
 # any of ToolCall, BudgetApi, AgentApi, or "*" for all. Empty logs no timings.

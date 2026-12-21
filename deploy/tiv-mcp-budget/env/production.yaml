@@ -9,3 +9,8 @@ profilerDebugIds:
 # Logs, traces and metrics (see values.yaml). The collector's address is not kept in this repository.
 observability:
   environment: "production"
+
+# The copy for callers inside the cluster: the in-app financial advisor calls the tools with the
+# token a user got by signing in to the website. Only that copy accepts it.
+internal:
+  enabled: true
