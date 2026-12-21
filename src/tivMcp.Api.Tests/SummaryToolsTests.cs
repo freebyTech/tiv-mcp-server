@@ -8,6 +8,7 @@ public class SummaryToolsTests
 {
   private const string BudgetJson = """{"description":"default","year":2026,"month":11,"budgetCategories":[{"description":"Food","budgetItems":[]}]}""";
   private const string AccountsJson = """{"year":2026,"month":11,"accountTypes":[]}""";
+  private const string HoldingsJson = """{"totalValue":105000,"accounts":[{"accountDescription":"Brokerage","assets":[]}]}""";
 
   private readonly FakeTivApiClient _api = new();
   private readonly FakeTivAgentApiClient _agentApi = new();
@@ -168,5 +169,72 @@ public class SummaryToolsTests
     var sent = System.Text.Json.JsonDocument.Parse(Assert.Single(_agentApi.Calls).Body).RootElement;
     Assert.Equal("Mom\"s \\ \"gift\"", sent.GetProperty("item").GetString());
     Assert.Equal(2, sent.EnumerateObject().Count());
+  }
+
+  [Fact]
+  public async Task GetHoldingsOverview_gets_the_summary_and_hands_it_unchanged_to_the_agent_api()
+  {
+    _api.JsonToReturn = HoldingsJson;
+    _agentApi.JsonToReturn = """{"summary":["Holdings: valued at the latest prices","Total value: $105,000.00"]}""";
+
+    var result = await Tools.GetHoldingsOverview();
+
+    var call = Assert.Single(_api.Calls);
+    Assert.Equal("tracking/holdings/summary", call.Path);
+    Assert.Null(call.Query);
+    var agentCall = Assert.Single(_agentApi.Calls);
+    Assert.Equal("budget-agent/summarize-holdings", agentCall.Path);
+    Assert.Equal($$"""{"holdings":{{HoldingsJson}}}""", agentCall.Body);
+    Assert.Equal("Holdings: valued at the latest prices\nTotal value: $105,000.00", result);
+  }
+
+  [Fact]
+  public async Task GetHoldingsOverview_values_as_of_a_day_when_one_is_given_and_names_the_day()
+  {
+    _api.JsonToReturn = HoldingsJson;
+
+    await Tools.GetHoldingsOverview(" 2026-03-15 ");
+
+    var call = Assert.Single(_api.Calls);
+    Assert.Equal("tracking/holdings/summary", call.Path);
+    Assert.Equal("2026-03-15", call.Query!["date"]);
+    Assert.Equal($$"""{"holdings":{{HoldingsJson}},"as_of":"2026-03-15"}""", Assert.Single(_agentApi.Calls).Body);
+  }
+
+  [Theory]
+  [InlineData("15/03/2026")]
+  [InlineData("2026-02-30")]
+  [InlineData("yesterday")]
+  public async Task GetHoldingsOverview_rejects_a_date_that_is_not_one_without_calling_anything(string asOfDate)
+  {
+    await Assert.ThrowsAsync<McpException>(() => Tools.GetHoldingsOverview(asOfDate));
+
+    Assert.Empty(_api.Calls);
+    Assert.Empty(_agentApi.Calls);
+  }
+
+  [Fact]
+  public async Task GetHoldingsForMonth_asks_for_the_month_and_summarizes_it()
+  {
+    _api.JsonToReturn = HoldingsJson;
+
+    await Tools.GetHoldingsForMonth(2026, 11);
+
+    Assert.Equal("tracking/holdings/summary/2026/11", Assert.Single(_api.Calls).Path);
+    var agentCall = Assert.Single(_agentApi.Calls);
+    Assert.Equal("budget-agent/summarize-holdings", agentCall.Path);
+    Assert.Equal($$"""{"holdings":{{HoldingsJson}}}""", agentCall.Body);
+  }
+
+  [Theory]
+  [InlineData(1999, 6)]
+  [InlineData(2026, 0)]
+  [InlineData(2026, 13)]
+  public async Task GetHoldingsForMonth_rejects_an_impossible_month_without_calling_anything(int year, int month)
+  {
+    await Assert.ThrowsAsync<McpException>(() => Tools.GetHoldingsForMonth(year, month));
+
+    Assert.Empty(_api.Calls);
+    Assert.Empty(_agentApi.Calls);
   }
 }

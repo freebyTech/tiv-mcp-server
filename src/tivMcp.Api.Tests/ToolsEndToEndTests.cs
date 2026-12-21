@@ -17,20 +17,45 @@ public class ToolsEndToEndTests
 {
   private static readonly string[] ReadOnlyTools =
   [
+    "get_account_activity_months",
+    "get_account_holdings",
+    "get_account_holdings_journal",
+    "get_account_monthly_deposits",
+    "get_account_recurrences",
     "get_accounts_overview",
     "get_accounts_summary",
+    "get_asset_price_history",
     "get_available_accounts",
     "get_budget",
     "get_budget_summary",
+    "get_category_trends",
+    "get_debt_payoff_plan",
+    "get_holding",
+    "get_holding_journal",
+    "get_holding_sale_lines",
+    "get_holdings_for_month",
+    "get_holdings_overview",
+    "get_holdings_tax_summary",
     "get_item_trends",
     "get_months_status",
+    "get_recurrence",
+    "get_recurrence_expected_amount",
     "get_server_info",
     "get_total_wealth_outlook",
     "get_user_status",
     "list_account_options",
     "list_accounts",
+    "list_asset_classes",
     "list_budgets",
+    "list_holding_sales",
+    "list_holdings_tax_years",
+    "list_notifications",
+    "list_open_lots",
+    "list_recurrences",
+    "list_trend_groupings",
     "list_trend_items",
+    "list_watched_holdings",
+    "search_assets",
   ];
 
   // Tools that change the user's accounts the way the website's account page does.
@@ -52,6 +77,9 @@ public class ToolsEndToEndTests
     "transfer_between_accounts",
     "update_account_transaction",
   ];
+
+  // Tools that change the user's holdings. Each is one request to the API, which saves it or refuses it.
+  private static readonly string[] HoldingEditTools = ["add_holding", "lookup_asset", "remove_holding", "update_holding"];
 
   // Tools that change the user's data. Assistants are told so, and may ask the user first.
   private static readonly string[] WriteTools =
@@ -86,6 +114,7 @@ public class ToolsEndToEndTests
     "update_item",
     "verify_account_transactions",
     .. AccountManagementTools,
+    .. HoldingEditTools,
   ];
 
   // Write tools that only ever add something; every other write tool replaces or removes data.
@@ -97,8 +126,10 @@ public class ToolsEndToEndTests
     "add_actuals",
     "add_category",
     "add_item",
+    "add_holding",
     "create_account",
     "create_budget",
+    "lookup_asset",
     "transfer_between_accounts",
   ];
 
@@ -761,7 +792,8 @@ public class ToolsEndToEndTests
     // create_budget saves through a different call, which either makes the whole budget or nothing.
     // verify_account_transactions saves no budget, and says itself that repeating it is safe.
     Assert.All(
-      WriteTools.Except(["create_budget", "verify_account_transactions"]).Except(AccountManagementTools),
+      // The holdings tools save no budget either: each is one request the API saves whole or refuses.
+      WriteTools.Except(["create_budget", "verify_account_transactions"]).Except(AccountManagementTools).Except(HoldingEditTools),
       name => Assert.Contains("check with get_budget_summary before retrying", descriptions[name])
     );
     // The account tools that save through the account page's Save say the same about the accounts.

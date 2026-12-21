@@ -32,6 +32,14 @@ env:
       secretKeyRef:
         name: tiv-mcp-budget-secrets
         key: MCPAPP__STSAUDIENCE
+  # Optional: further audiences whose tokens are accepted (see the README). While the secret has
+  # no such key, only tokens issued for this server are accepted.
+  - name: MCPAPP__STSADDITIONALAUDIENCES
+    valueFrom:
+      secretKeyRef:
+        name: tiv-mcp-budget-secrets
+        key: MCPAPP__STSADDITIONALAUDIENCES
+        optional: true
   - name: ASPNETCORE_ENVIRONMENT
     valueFrom:
       secretKeyRef:

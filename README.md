@@ -29,6 +29,7 @@ All configuration comes from environment variables. Every setting in the table i
 | `MCPAPP__TIVAGENTAPIBASEURL` | Base URL of the trackItsValue agent API, which writes the compact summaries |
 | `MCPAPP__STSAUTHORITY`  | OAuth authorization server (Auth0 tenant URL) that issues the tokens this server accepts |
 | `MCPAPP__STSAUDIENCE`   | This server's own public URL including `/mcp`. Tokens must be issued for it, and it is published as the OAuth resource |
+| `MCPAPP__STSADDITIONALAUDIENCES` | Optional. Further audiences whose tokens are accepted, separated by commas. Empty by default: only tokens issued for this server are accepted. See "Calls from a first-party service" |
 
 ## Sign-in and authorization
 
@@ -122,6 +123,15 @@ each keep their own job: the trackItsValue API owns the data and decides what a 
 and the trackItsValue agent API owns the conversion between the API's JSON and the compact form
 an assistant works with. No budget rules live here.
 
+### Calls from a first-party service
+
+An assistant signs the user in for this server's own audience (`MCPAPP__STSAUDIENCE`), and by default a token issued
+for anything else is refused. A service of your own that already holds the token a user got by signing in to the
+website (issued for the trackItsValue API's audience) can be allowed to call the tools with it: name that audience in
+`MCPAPP__STSADDITIONALAUDIENCES`. Only name audiences the trackItsValue API itself accepts. This server does nothing
+with a token except pass it to that API, so such a token opens nothing here that it does not already open there; the
+API still decides what the user may do. The protected resource metadata keeps naming only this server's audience.
+
 ### Reading
 
 Most read tools call a single trackItsValue API endpoint and return its JSON unchanged. The two
@@ -141,6 +151,44 @@ summary it writes.
 | `list_trend_items`         | `GET budgeting/lineage/groups`                    | The budget items that can be followed across months, each with its id. Needs level 4 |
 | `get_item_trends`          | `GET budgeting/lineage/trends?continuanceIds=`    | Budgeted and actual amounts per month for the given items. Needs level 4    |
 | `get_total_wealth_outlook` | `GET dashboards/total-wealth?range=`              | Wealth over time, one point per closed month                                |
+| `get_holdings_overview`    | `GET tracking/holdings/summary` (with `?date=` for `asOfDate`), then `POST budget-agent/summarize-holdings` on the agent API | Text summary of everything the user holds: totals, then each account with one line per asset (quantity, price, value, cost, gain or loss). Needs the asset tracking level |
+| `get_holdings_for_month`   | `GET tracking/holdings/summary/{year}/{month}`, then `POST budget-agent/summarize-holdings` | The same, valued for one month, with each account's change in value that month |
+| `get_account_holdings`     | `GET tracking/holdings/account/{accountId}`       | One account's holdings, one entry per purchase lot; optional `year` and `month` |
+| `list_watched_holdings`    | `GET tracking/holdings/watched`                   | Assets the user watches but does not own                                    |
+| `list_holding_sales`       | `GET tracking/holdings/sales?accountId=`          | Sales recorded in one account, newest first; optional `assetDefinitionId`   |
+| `get_holding_sale_lines`   | `GET tracking/holdings/sales/{saleId}/lines`      | The purchase lots behind one sale                                           |
+| `list_holdings_tax_years`  | `GET tracking/holdings/tax-years`                 | The tax years the user has taxable events in                                |
+| `get_holdings_tax_summary` | `GET tracking/holdings/tax-summary/{year}`        | Ordinary income, short-term and long-term gains and losses for one year     |
+| `get_account_holdings_journal` | `GET tracking/holdings/account/{accountId}/journal` | Non-financial events recorded for one account's holdings              |
+| `get_holding`              | `GET tracking/holdings/{holdingId}`               | One holding (one purchase lot) with its transactions                        |
+| `get_holding_journal`      | `GET tracking/holdings/{holdingId}/journal`       | Non-financial events recorded for one holding                               |
+| `list_open_lots`           | `GET tracking/holdings/sales/lots?accountId=&assetDefinitionId=` | The lots of one asset still held in an account, with the gain or loss a sale would realise and short or long term; optional `price` and `asOf` |
+| `search_assets`            | `GET tracking/assets/search?q=`                   | Find an asset by ticker or name; gives the `assetDefinitionId` other tools take |
+| `list_asset_classes`       | `GET tracking/assets/classes`                     | The classes of asset that are tracked                                       |
+| `get_asset_price_history`  | `GET tracking/assets/definitions/{id}/prices?fromDate=` | Daily prices of one asset between two days; `fromDate` is required, since the API otherwise returns every price it has |
+| `list_recurrences`         | `GET accounting/recurrences`                      | Everything set to repeat: paychecks, bills, payments, interest and fees     |
+| `get_account_recurrences`  | `GET accounting/accounts/{accountId}/recurrences` | What repeats in one account                                                 |
+| `get_recurrence`           | `GET accounting/recurrences/{recurrenceId}`       | One repeating entry in full                                                 |
+| `get_recurrence_expected_amount` | `GET accounting/recurrences/{id}/expected/{year}/{month}` | What a repeating entry is expected to be in a given month            |
+| `get_debt_payoff_plan`     | `GET budgeting/debt-snowball/plans/active`        | The debt payoff plan the user adopted, with progress; says so when there is none |
+| `get_account_monthly_deposits` | `GET accounting/accounts/{accountId}/monthly-deposits` | The total paid into an account in each of the months before a given month |
+| `get_account_activity_months` | `GET accounting/accounts/{accountId}/actual-months` | The months an account has transactions in                              |
+| `get_category_trends`      | `GET budgeting/lineage/category-trends?categoryTemplateId=` | Budgeted and actual per month for a whole category. Needs level 4 |
+| `list_trend_groupings`     | `GET budgeting/lineage/groupings`                 | The user's saved selections of items to follow together. Needs level 4      |
+| `list_notifications`       | `GET notifications`                               | The user's notifications, newest first; by default only those not dismissed |
+
+### Changing holdings
+
+Each of these is one request to the trackItsValue API, which saves it or refuses it; nothing is worked out here.
+The API tells the user's open pages that their holdings changed, so the website marks the lot. Selling, swapping
+and transferring holdings are not offered: they have tax consequences the website walks the user through.
+
+| Tool             | API endpoint                              | Description                                                                 |
+| ---------------- | ----------------------------------------- | --------------------------------------------------------------------------- |
+| `lookup_asset`   | `POST tracking/assets/definitions/lookup` | Make an asset known by its ticker symbol and get its `assetDefinitionId`. Returns the one already known when there is one |
+| `add_holding`    | `POST tracking/holdings`                  | Add one purchase lot to an account, or a watched asset when no account is given. `recordWithdrawal` also records the cost as a withdrawal from the account's cash |
+| `update_holding` | `PUT tracking/holdings/{holdingId}`       | Correct a lot. Every field is replaced, so read it with `get_holding` first  |
+| `remove_holding` | `DELETE tracking/holdings/{holdingId}`    | Remove a lot recorded by mistake. Refused when the lot has recorded sales    |
 
 ### Changing a budget
 
