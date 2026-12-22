@@ -29,7 +29,7 @@ public sealed class HoldingTools
   /// <summary>
   /// GET tracking/holdings/account/{accountId}?year=&amp;month=
   /// </summary>
-  [McpServerTool(Name = "get_account_holdings", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+  [McpServerTool(Name = "get_account_holdings", Title = "Get Account Holdings", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
   [Description(
     "Get the holdings of one of the signed-in user's accounts in full, one entry per purchase lot with its transactions. "
       + "This can be very large for an account with a long history: for what the user holds use get_holdings_overview, and for the lots of one asset use list_open_lots. "
@@ -66,7 +66,7 @@ public sealed class HoldingTools
   /// <summary>
   /// GET tracking/holdings/watched
   /// </summary>
-  [McpServerTool(Name = "list_watched_holdings", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+  [McpServerTool(Name = "list_watched_holdings", Title = "List Watched Holdings", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
   [Description(
     "List the assets the signed-in user is watching: positions they do not own, kept to see how a purchase would have done. "
       + "They are not part of the user's wealth; do not add them to what the user holds."
@@ -80,7 +80,7 @@ public sealed class HoldingTools
   /// <summary>
   /// GET tracking/holdings/sales?accountId=&amp;assetDefinitionId=
   /// </summary>
-  [McpServerTool(Name = "list_holding_sales", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+  [McpServerTool(Name = "list_holding_sales", Title = "List Holding Sales", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
   [Description(
     "List the sales recorded in one of the signed-in user's accounts, newest first: what was sold, when, the proceeds and the gain or loss. "
       + "Give assetDefinitionId to list the sales of one asset only. Use get_holding_sale_lines for the purchase lots behind one sale."
@@ -105,7 +105,7 @@ public sealed class HoldingTools
   /// <summary>
   /// GET tracking/holdings/sales/{saleId}/lines
   /// </summary>
-  [McpServerTool(Name = "get_holding_sale_lines", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+  [McpServerTool(Name = "get_holding_sale_lines", Title = "Get Holding Sale Lines", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
   [Description("Get the purchase lots behind one recorded sale: for each lot the quantity sold, what it cost, how long it was held, and its gain or loss." + LevelNote)]
   public Task<string> GetHoldingSaleLines(
     [Description("The sale's id, as list_holding_sales returned it.")] string saleId,
@@ -118,7 +118,7 @@ public sealed class HoldingTools
   /// <summary>
   /// GET tracking/holdings/tax-years
   /// </summary>
-  [McpServerTool(Name = "list_holdings_tax_years", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+  [McpServerTool(Name = "list_holdings_tax_years", Title = "List Holdings Tax Years", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
   [Description("List the tax years in which the signed-in user has taxable events from their holdings, newest first. Use one with get_holdings_tax_summary." + LevelNote)]
   public Task<string> ListHoldingsTaxYears(CancellationToken cancellationToken = default)
   {
@@ -128,7 +128,7 @@ public sealed class HoldingTools
   /// <summary>
   /// GET tracking/holdings/tax-summary/{year}
   /// </summary>
-  [McpServerTool(Name = "get_holdings_tax_summary", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+  [McpServerTool(Name = "get_holdings_tax_summary", Title = "Get Holdings Tax Summary", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
   [Description(
     "Get the tax picture of the signed-in user's holdings for one year: ordinary income, short-term and long-term gains and losses, the net, and the events behind each. "
       + "These are the figures trackItsValue recorded, not tax advice."
@@ -144,7 +144,7 @@ public sealed class HoldingTools
   /// <summary>
   /// GET tracking/holdings/account/{accountId}/journal
   /// </summary>
-  [McpServerTool(Name = "get_account_holdings_journal", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+  [McpServerTool(Name = "get_account_holdings_journal", Title = "Get Account Holdings Journal", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
   [Description("Get the history of non-financial events recorded for one account's holdings, newest first: for example a transfer in kind or a capital contribution." + LevelNote)]
   public Task<string> GetAccountHoldingsJournal(
     [Description("The account's id, as list_accounts or get_holdings_overview returned it.")] string accountId,

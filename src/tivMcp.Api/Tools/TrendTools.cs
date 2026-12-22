@@ -31,7 +31,7 @@ public sealed class TrendTools
   /// <summary>
   /// GET budgeting/lineage/groups
   /// </summary>
-  [McpServerTool(Name = "list_trend_items", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+  [McpServerTool(Name = "list_trend_items", Title = "List Trend Items", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
   [Description(
     "List the budget items that can be followed across months, for questions such as how much was spent on groceries over the last three months. "
       + "Each entry is one item as it runs through every month's budget, with the id (continuanceId) to give to get_item_trends, its current name and category, "
@@ -47,7 +47,7 @@ public sealed class TrendTools
   /// <summary>
   /// GET budgeting/lineage/trends?continuanceIds=
   /// </summary>
-  [McpServerTool(Name = "get_item_trends", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+  [McpServerTool(Name = "get_item_trends", Title = "Get Item Trends", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
   [Description(
     "Get, for each given budget item, the amount budgeted and the amount actually spent or received in every month on record. "
       + "Use it to total or compare an item across months without reading each month's budget. "

@@ -26,7 +26,7 @@ public sealed class AccountTools
   /// <summary>
   /// GET accounting/accounts/all
   /// </summary>
-  [McpServerTool(Name = "list_accounts", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+  [McpServerTool(Name = "list_accounts", Title = "List Accounts", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
   [Description(
     "List the signed-in user's accounts (checking, savings, credit cards, loans, investments and so on) with their names, types and categories. "
       + "This is the plain list, without balances for a particular month. For balances and the month's transactions, use get_accounts_overview."
@@ -39,7 +39,7 @@ public sealed class AccountTools
   /// <summary>
   /// GET accounting/accounts/all/{year}/{month}
   /// </summary>
-  [McpServerTool(Name = "get_accounts_overview", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+  [McpServerTool(Name = "get_accounts_overview", Title = "Get Accounts Overview", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
   [Description(
     "Get all of the signed-in user's accounts for one month, grouped by account type, with each account's balances at the start and end of the month and the actuals (deposits and withdrawals) recorded in that month. "
       + "Use this to answer questions about account balances, net worth at a point in time, or what moved through an account in a month. The result can be large."

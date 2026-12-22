@@ -26,7 +26,7 @@ public sealed class BudgetTools
   /// <summary>
   /// GET budgeting/budgets/list/{count}
   /// </summary>
-  [McpServerTool(Name = "list_budgets", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+  [McpServerTool(Name = "list_budgets", Title = "List Budgets", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
   [Description(
     "List the signed-in user's most recent monthly budgets, newest first. Each entry gives the budget's name (description), year, month, whether it is closed, and its income, spending and remaining totals. "
       + "Use this to find which months have a budget before calling get_budget. Amounts are in the user's own currency."
@@ -41,7 +41,7 @@ public sealed class BudgetTools
   /// <summary>
   /// GET budgeting/budgets/{description}/{year}/{month}
   /// </summary>
-  [McpServerTool(Name = "get_budget", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+  [McpServerTool(Name = "get_budget", Title = "Get Budget", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
   [Description(
     "Get one month's budget in full: its totals, every category (budgetCategories), every budget item (budgetItems) with the amount budgeted, spent and remaining, and every actual (budgetActuals) under each item. "
       + "An actual is one amount recorded against an item, such as a purchase or a paycheck, with its date in relevantOn. "
