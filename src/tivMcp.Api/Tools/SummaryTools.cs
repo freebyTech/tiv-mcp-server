@@ -32,7 +32,7 @@ public sealed class SummaryTools
   /// <summary>
   /// GET budgeting/budgets/{description}/{year}/{month}, then POST budget-agent/summarize-budget
   /// </summary>
-  [McpServerTool(Name = "get_budget_summary", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+  [McpServerTool(Name = "get_budget_summary", Title = "Get Budget Summary", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
   [Description(
     "Get a short text summary of one month's budget: income and spending totals, then every category and budget item with the amount budgeted and spent. "
       + "Prefer this over get_budget for everyday questions such as how much is left for an item this month; it is far smaller. "
@@ -78,7 +78,7 @@ public sealed class SummaryTools
   /// <summary>
   /// GET accounting/accounts/all/{year}/{month}, then POST budget-agent/summarize-accounts
   /// </summary>
-  [McpServerTool(Name = "get_accounts_summary", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+  [McpServerTool(Name = "get_accounts_summary", Title = "Get Accounts Summary", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
   [Description(
     "Get a short text summary of all of the signed-in user's accounts for one month: each account with its balances and the month's transactions. "
       + "Amounts are always positive; each transaction is tagged deposit (money in) or withdrawal (money out), and where it applies verified, linked (it came from the budget), account transfer, or combined:... (one bank line shared with the others carrying the same tag). "
@@ -106,7 +106,7 @@ public sealed class SummaryTools
   /// <summary>
   /// GET tracking/holdings/summary (with ?date= when a day is given), then POST budget-agent/summarize-holdings
   /// </summary>
-  [McpServerTool(Name = "get_holdings_overview", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+  [McpServerTool(Name = "get_holdings_overview", Title = "Get Holdings Overview", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
   [Description(
     "Get a short text summary of everything the signed-in user holds (stocks, funds, crypto and other assets), across all of their accounts: the totals, then each account with one line per asset giving the quantity, the price and its date, the value, what was paid, the gain or loss, and how many purchase lots it is made of. "
       + "This is the user's investment picture; use it for questions about what they own, how a position is doing, or how concentrated they are. "
@@ -134,7 +134,7 @@ public sealed class SummaryTools
   /// <summary>
   /// GET tracking/holdings/summary/{year}/{month}, then POST budget-agent/summarize-holdings
   /// </summary>
-  [McpServerTool(Name = "get_holdings_for_month", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+  [McpServerTool(Name = "get_holdings_for_month", Title = "Get Holdings for a Month", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
   [Description(
     "Get a short text summary of everything the signed-in user holds, valued for one month, with how much each account's holdings changed in value during that month. "
       + "The same form as get_holdings_overview. Use it for questions about a particular month; for the current picture use get_holdings_overview."

@@ -29,7 +29,7 @@ public sealed class BudgetSetupTools
   /// <summary>
   /// GET budgeting/budgets/{description}/{year}/{month} for the source, then POST budgeting/budgets/copy
   /// </summary>
-  [McpServerTool(Name = "create_budget", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
+  [McpServerTool(Name = "create_budget", Title = "Create Budget", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
   [Description(
     "Create the budget for a month that does not have one yet, as a copy of an earlier month: the same categories, items and budgeted amounts, with no transactions. "
       + "By default the month before is copied; give copyFromYear and copyFromMonth to copy a different month. "

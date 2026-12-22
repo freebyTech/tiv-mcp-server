@@ -29,7 +29,7 @@ public sealed class AccountEditTools
   /// <summary>
   /// POST accounting/accounts/verify-transactions
   /// </summary>
-  [McpServerTool(Name = "verify_account_transactions", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = false)]
+  [McpServerTool(Name = "verify_account_transactions", Title = "Verify Account Transactions for a Month", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = false)]
   [Description(
     "Mark the transactions of one account in one month as verified, meaning checked against the bank or card statement. "
       + "It covers the whole month, or with throughDay the 1st through that day. To cover several months, call it once per month. "

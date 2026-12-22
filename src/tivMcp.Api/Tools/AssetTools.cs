@@ -29,7 +29,7 @@ public sealed class AssetTools
   /// <summary>
   /// GET tracking/assets/search?q=&amp;assetClassId=&amp;limit=
   /// </summary>
-  [McpServerTool(Name = "search_assets", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = true)]
+  [McpServerTool(Name = "search_assets", Title = "Search Assets", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = true)]
   [Description(
     "Find an asset by its ticker symbol or name, for example 'MU' or 'Micron': the assets trackItsValue already knows, and matches from its price service. "
       + "Use it to get the assetDefinitionId the other holdings tools take."
@@ -56,7 +56,7 @@ public sealed class AssetTools
   /// <summary>
   /// GET tracking/assets/classes
   /// </summary>
-  [McpServerTool(Name = "list_asset_classes", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+  [McpServerTool(Name = "list_asset_classes", Title = "List Asset Classes", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
   [Description("List the classes of asset trackItsValue tracks, for example stocks, funds, crypto and precious metals, each with its id." + LevelNote)]
   public Task<string> ListAssetClasses(CancellationToken cancellationToken = default)
   {
@@ -66,7 +66,7 @@ public sealed class AssetTools
   /// <summary>
   /// GET tracking/assets/definitions/{assetDefinitionId}/prices?fromDate=&amp;toDate=
   /// </summary>
-  [McpServerTool(Name = "get_asset_price_history", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+  [McpServerTool(Name = "get_asset_price_history", Title = "Get Asset Price History", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
   [Description(
     "Get the daily prices trackItsValue holds for one asset between two days. "
       + "Take assetDefinitionId from a holdings tool or search_assets. Keep the range as short as the question needs: a year of daily prices is about 250 entries."
@@ -98,7 +98,7 @@ public sealed class AssetTools
   /// <summary>
   /// GET tracking/holdings/{holdingId}
   /// </summary>
-  [McpServerTool(Name = "get_holding", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+  [McpServerTool(Name = "get_holding", Title = "Get Holding", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
   [Description("Get one holding (one purchase lot) in full, with every transaction recorded against it." + LevelNote)]
   public Task<string> GetHolding([Description("The holding's id, as a holdings tool returned it.")] string holdingId, CancellationToken cancellationToken = default)
   {
@@ -108,7 +108,7 @@ public sealed class AssetTools
   /// <summary>
   /// GET tracking/holdings/{holdingId}/journal
   /// </summary>
-  [McpServerTool(Name = "get_holding_journal", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+  [McpServerTool(Name = "get_holding_journal", Title = "Get Holding Journal", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
   [Description("Get the history of non-financial events recorded for one holding, newest first: for example a transfer in kind or a change of label." + LevelNote)]
   public Task<string> GetHoldingJournal([Description("The holding's id, as a holdings tool returned it.")] string holdingId, CancellationToken cancellationToken = default)
   {
@@ -118,7 +118,7 @@ public sealed class AssetTools
   /// <summary>
   /// GET tracking/holdings/sales/lots?accountId=&amp;assetDefinitionId=&amp;price=&amp;asOf=
   /// </summary>
-  [McpServerTool(Name = "list_open_lots", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+  [McpServerTool(Name = "list_open_lots", Title = "List Open Lots", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
   [Description(
     "List the purchase lots of one asset still held in one of the signed-in user's accounts: for each lot the quantity left, what it cost, how long it has been held (short or long term) and the gain or loss it would realise if sold. "
       + "Use it for questions about unrealised gains, which lots to sell, or the tax effect of a sale. Give price to work the gains out at a price other than the latest."

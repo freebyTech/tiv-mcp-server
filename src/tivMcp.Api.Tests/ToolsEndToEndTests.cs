@@ -199,6 +199,27 @@ public class ToolsEndToEndTests
     }
   }
 
+  [Fact]
+  public async Task Each_tool_is_announced_with_its_own_title()
+  {
+    // Registries and assistants show the title to people in place of the tool's name, and
+    // refuse a server that leaves one out. Both places a client may read it from must hold it.
+    await using var host = await McpTestHost.StartAsync();
+
+    var response = await Rpc(host, McpTestHost.CreateToken(), "tools/list");
+
+    var titles = new List<string>();
+    foreach (var tool in response.GetProperty("result").GetProperty("tools").EnumerateArray())
+    {
+      var title = tool.GetProperty("title").GetString();
+      Assert.False(string.IsNullOrWhiteSpace(title), $"{tool.GetProperty("name").GetString()} has no title");
+      Assert.Equal(title, tool.GetProperty("annotations").GetProperty("title").GetString());
+      Assert.NotEqual(tool.GetProperty("name").GetString(), title);
+      titles.Add(title!);
+    }
+    Assert.Equal(titles.Count, titles.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+  }
+
   [Theory]
   [InlineData("add_actual")]
   [InlineData("add_actuals")]
