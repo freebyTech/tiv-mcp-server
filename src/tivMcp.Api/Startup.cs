@@ -204,6 +204,7 @@ public class Startup
       .WithTools<SummaryTools>()
       .WithTools<BudgetEditTools>()
       .WithTools<BudgetSetupTools>()
+      .WithTools<BudgetWizardTools>()
       .WithTools<BudgetLifecycleTools>()
       .WithTools<TrendTools>();
   }
