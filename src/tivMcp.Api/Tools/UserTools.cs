@@ -25,7 +25,7 @@ public sealed class UserTools
   /// <summary>
   /// GET user/status
   /// </summary>
-  [McpServerTool(Name = "get_user_status", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+  [McpServerTool(Name = "get_user_status", Title = "Get User Status", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
   [Description(
     "Get the signed-in user's trackItsValue status: their level and experience points (XP), whether they have new accomplishments, and how many budgets and accounts they have. "
       + "Some features unlock at higher levels, so this also explains why another tool may have been refused."
@@ -38,7 +38,7 @@ public sealed class UserTools
   /// <summary>
   /// GET dashboards/total-wealth?range=
   /// </summary>
-  [McpServerTool(Name = "get_total_wealth_outlook", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+  [McpServerTool(Name = "get_total_wealth_outlook", Title = "Get Total Wealth Outlook", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
   [Description(
     "Get the signed-in user's total wealth over time: one point per closed month with the total held in each type of account, the value of holdings, and net wealth. Months that are still open are not included, because their balances are still changing. "
       + "This dashboard unlocks at a higher user level; if the user has not reached it, the call is refused with the reason."

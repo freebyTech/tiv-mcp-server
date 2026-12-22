@@ -35,7 +35,7 @@ public sealed class HoldingEditTools
   /// <summary>
   /// POST tracking/assets/definitions/lookup
   /// </summary>
-  [McpServerTool(Name = "lookup_asset", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = true)]
+  [McpServerTool(Name = "lookup_asset", Title = "Look Up Asset", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = true)]
   [Description(
     "Make an asset known to trackItsValue by its ticker symbol, for example 'MU' or 'BTC', and get its assetDefinitionId, which add_holding needs. "
       + "If trackItsValue already knows the symbol this only returns it; otherwise it is looked up at the price service and added, with its price history. "
@@ -64,7 +64,7 @@ public sealed class HoldingEditTools
   /// <summary>
   /// POST tracking/holdings
   /// </summary>
-  [McpServerTool(Name = "add_holding", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
+  [McpServerTool(Name = "add_holding", Title = "Add Holding", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
   [Description(
     "Add a holding to one of the signed-in user's accounts: one purchase lot of an asset, with how much of it and what the whole lot cost. "
       + "Take accountId from list_accounts and assetDefinitionId from search_assets or lookup_asset. "
@@ -115,7 +115,7 @@ public sealed class HoldingEditTools
   /// <summary>
   /// PUT tracking/holdings/{holdingId}
   /// </summary>
-  [McpServerTool(Name = "update_holding", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = false)]
+  [McpServerTool(Name = "update_holding", Title = "Update Holding", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = false)]
   [Description(
     "Correct one holding (one purchase lot): its quantity, total cost, purchase date and price, how it was acquired, label and notes. "
       + "Every one of these is replaced by what is given, and anything left empty is cleared, so read the lot with get_holding first and give back the values that stay as they are. "
@@ -153,7 +153,7 @@ public sealed class HoldingEditTools
   /// <summary>
   /// DELETE tracking/holdings/{holdingId}
   /// </summary>
-  [McpServerTool(Name = "remove_holding", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
+  [McpServerTool(Name = "remove_holding", Title = "Remove Holding", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
   [Description(
     "Remove one holding (one purchase lot) that was recorded by mistake, with its transactions. It cannot be undone. "
       + "A lot that has recorded sales is refused: this is not how a sale is recorded, and removing the lot would leave the sale without what was sold."

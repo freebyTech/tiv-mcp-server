@@ -27,7 +27,7 @@ public sealed class ServerInfoTools
   /// <summary>
   /// Returns the name and version of the running MCP server.
   /// </summary>
-  [McpServerTool(Name = "get_server_info", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+  [McpServerTool(Name = "get_server_info", Title = "Get Server Info", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
   [Description("Get the name and version of the trackItsValue MCP server. Useful to confirm the connection works.")]
   public ServerInfo GetServerInfo()
   {

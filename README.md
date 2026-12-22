@@ -4,7 +4,18 @@ An open source [Model Context Protocol](https://modelcontextprotocol.io) server 
 
 It is a thin wrapper: it handles sign-in, defines tools, and passes each call through to the trackItsValue API using the user's own token. It holds no business logic and has no database access. Levels and permissions stay enforced by the API.
 
-> **Status:** early. The server runs, requires a valid sign-in token, and exposes one diagnostic tool. The data tools are not built yet, and the trackItsValue API does not accept this server's tokens yet.
+> **Status:** in production. The hosted server is at `https://mcp.trackitsvalue.com/mcp` (Streamable HTTP). It offers 87 tools, all listed under [Tools](#tools), and the trackItsValue API accepts its tokens.
+
+With the user's sign-in and consent, an assistant can:
+
+- **Read** budgets, accounts, holdings, recurring items, trends, the debt payoff plan, wealth over time and notifications.
+- **Change a budget:** record, split, combine and move transactions; add, change and remove items and categories; create, close, reopen and delete a month's budget.
+- **Change accounts:** create and rename accounts and their categories, add and correct transactions, transfer between accounts, mark transactions verified, set a balance, and close or reopen a month.
+- **Change holdings:** add, correct and remove purchase lots and watched assets.
+
+To connect an assistant, add that address as a custom connector (in Claude: Settings > Connectors > Add custom connector) and leave the client ID empty. The assistant registers itself, the user signs in with their trackItsValue login and consents, and the tools appear.
+
+Every tool has a title, and says whether it only reads, adds, or replaces or removes data, so an assistant can ask the user before a change.
 
 Technologies currently used are:
 
@@ -66,7 +77,13 @@ These steps are done by hand in the Auth0 dashboard; nothing in this repository 
 6. **Check the access token lifetime** in the API's settings. The default is 24 hours.
 7. **Allow refresh tokens**, so assistants stay signed in after the access token expires. Turn on Allow Offline Access on the API, and on each application turn on the refresh token grant, rotation and lifetimes. The exact steps and recommended values are in [docs/AUTH0-REFRESH-TOKENS.md](docs/AUTH0-REFRESH-TOKENS.md).
 
-Dynamic Client Registration is not covered here yet; the steps above use clients registered by hand. [docs/AUTH0-REFRESH-TOKENS.md](docs/AUTH0-REFRESH-TOKENS.md) lists the settings that dynamically registered clients would need.
+Steps 4 and 5 register one assistant by hand. To let any assistant connect without that, turn on Client ID Metadata Documents (CIMD), where the assistant's client ID is a web address Auth0 reads to learn who it is:
+
+1. **Settings > Advanced:** turn on **Client ID Metadata Document Registration**, then **CIMD with Dynamic Registration** beneath it. Sign-in through such a client fails while the tenant has active Rules; use Actions.
+2. **Promote each sign-in connection to domain level** (Authentication > the connection > Settings > Promote Connection to Domain Level). These clients are third-party applications and can use only domain-level connections.
+3. **Grant them the API by default.** On the MCP API's Settings tab, under Default Permissions for Third Party Apps, set User-Delegated Access to Authorized with `data:read` and `data:write`.
+
+Auth0 then lists `client_id_metadata_document_supported` in its metadata (`/.well-known/oauth-authorization-server`). The switches are tenant-wide; step 3 is per API. Dynamic Client Registration is the older alternative; [docs/AUTH0-REFRESH-TOKENS.md](docs/AUTH0-REFRESH-TOKENS.md) section 7 covers both.
 
 The trackItsValue API also has to trust the MCP API's identifier as a valid audience. That is configuration of the API, not of Auth0.
 
@@ -273,8 +290,8 @@ transactions are given by name.
 | `close_account_month`              | Close a month for all accounts (`POST accounting/accounts/close-month/{year}/{month}`) |
 | `reopen_account_month`             | Reopen a closed month (`POST accounting/accounts/reopen-month/{year}/{month}`) |
 
-Not covered: recurring account transactions, editing an existing Set Value entry, image
-attachments, and everything about holdings.
+Not covered: recurring account transactions, editing an existing Set Value entry and image
+attachments. Holdings have their own tools, under [Changing holdings](#changing-holdings).
 
 What a user may see is decided by the trackItsValue API, not by this server. When the API
 refuses a call (not signed in, a feature the user's level has not unlocked, a plan limit, or a

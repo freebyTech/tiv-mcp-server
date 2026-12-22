@@ -40,7 +40,7 @@ public sealed class BudgetEditTools
   /// <summary>
   /// Agent API tool update_estimates.
   /// </summary>
-  [McpServerTool(Name = "update_estimates", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = false)]
+  [McpServerTool(Name = "update_estimates", Title = "Update Budget Estimates", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = false)]
   [Description("Set the budget's estimated total income and estimated total spending for the month. Both values replace the current ones." + SaveHint)]
   public Task<string> UpdateEstimates(
     [Description(YearHint)] int year,
@@ -59,7 +59,7 @@ public sealed class BudgetEditTools
   /// <summary>
   /// Agent API tool add_category.
   /// </summary>
-  [McpServerTool(Name = "add_category", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
+  [McpServerTool(Name = "add_category", Title = "Add Budget Category", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
   [Description(
     "Add a new category to the budget. Every category is based on a category template; call get_budget_summary with includeTemplates set to true to see the template names available." + SaveHint
   )]
@@ -84,7 +84,7 @@ public sealed class BudgetEditTools
   /// <summary>
   /// Agent API tool update_category.
   /// </summary>
-  [McpServerTool(Name = "update_category", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = false)]
+  [McpServerTool(Name = "update_category", Title = "Update Budget Category", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = false)]
   [Description("Rename a category in the budget." + NamesHint)]
   public Task<string> UpdateCategory(
     [Description(YearHint)] int year,
@@ -107,7 +107,7 @@ public sealed class BudgetEditTools
   /// <summary>
   /// Agent API tool delete_category.
   /// </summary>
-  [McpServerTool(Name = "delete_category", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
+  [McpServerTool(Name = "delete_category", Title = "Delete Budget Category", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
   [Description("Delete a category from the budget, together with every item in it and every transaction under those items. This cannot be undone; confirm with the user first." + NamesHint)]
   public Task<string> DeleteCategory(
     [Description(YearHint)] int year,
@@ -125,7 +125,7 @@ public sealed class BudgetEditTools
   /// <summary>
   /// Agent API tool add_item.
   /// </summary>
-  [McpServerTool(Name = "add_item", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
+  [McpServerTool(Name = "add_item", Title = "Add Budget Item", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
   [Description(
     "Add a new budget item to a category. Every item is based on an item template allowed for that category; call get_budget_summary with includeTemplates set to true to see the template names available."
       + NamesHint
@@ -155,7 +155,7 @@ public sealed class BudgetEditTools
   /// <summary>
   /// Agent API tool update_item.
   /// </summary>
-  [McpServerTool(Name = "update_item", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = false)]
+  [McpServerTool(Name = "update_item", Title = "Update Budget Item", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = false)]
   [Description("Change a budget item's budgeted amount, its name, or both." + NamesHint)]
   public Task<string> UpdateItem(
     [Description(YearHint)] int year,
@@ -182,7 +182,7 @@ public sealed class BudgetEditTools
   /// <summary>
   /// Agent API tool delete_item.
   /// </summary>
-  [McpServerTool(Name = "delete_item", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
+  [McpServerTool(Name = "delete_item", Title = "Delete Budget Item", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
   [Description("Delete a budget item together with every transaction under it. This cannot be undone; confirm with the user first." + NamesHint)]
   public Task<string> DeleteItem(
     [Description(YearHint)] int year,
@@ -215,7 +215,7 @@ public sealed class BudgetEditTools
   /// <summary>
   /// Agent API tool add_actual.
   /// </summary>
-  [McpServerTool(Name = "add_actual", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
+  [McpServerTool(Name = "add_actual", Title = "Add Budget Transaction", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
   [Description(
     "Record a transaction (an actual) against a budget item, such as a purchase or a paycheck. "
       + "To record several in the same month use add_actuals instead: one call, one save. "
@@ -259,7 +259,7 @@ public sealed class BudgetEditTools
   /// <summary>
   /// Agent API tool add_actual, once for each transaction, applied to the budget together.
   /// </summary>
-  [McpServerTool(Name = "add_actuals", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
+  [McpServerTool(Name = "add_actuals", Title = "Add Budget Transactions", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
   [Description(
     "Record several transactions (actuals) in one month's budget at once, for example a pile of receipts or a statement's charges. "
       + "Prefer this over calling add_actual repeatedly: the budget is saved once. "
@@ -355,7 +355,7 @@ public sealed class BudgetEditTools
   /// <summary>
   /// Agent API tool split_actual.
   /// </summary>
-  [McpServerTool(Name = "split_actual", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
+  [McpServerTool(Name = "split_actual", Title = "Split Budget Transaction", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
   [Description(
     "Split a transaction between budget items, for example when medicine was bought with the groceries. "
       + "Each split line becomes a new transaction on its item with the original's date and payment method "
@@ -424,7 +424,7 @@ public sealed class BudgetEditTools
   /// <summary>
   /// Agent API tool combine_actuals.
   /// </summary>
-  [McpServerTool(Name = "combine_actuals", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
+  [McpServerTool(Name = "combine_actuals", Title = "Combine Budget Transactions", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
   [Description(
     "Mark transactions already in the budget as one combined transaction, for example one transfer that funded several savings goals, "
       + "one cash withdrawal for several envelopes, or one check or card charge covering several items. "
@@ -452,7 +452,7 @@ public sealed class BudgetEditTools
   /// <summary>
   /// Agent API tool separate_actuals.
   /// </summary>
-  [McpServerTool(Name = "separate_actuals", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
+  [McpServerTool(Name = "separate_actuals", Title = "Separate Budget Transactions", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
   [Description(
     "Take transactions out of the combined transaction they belong to. The transactions themselves stay, with their amounts, and only stop being marked as one bank line. "
       + CombinedHint
@@ -523,7 +523,7 @@ public sealed class BudgetEditTools
   /// <summary>
   /// Agent API tool update_actual.
   /// </summary>
-  [McpServerTool(Name = "update_actual", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = false)]
+  [McpServerTool(Name = "update_actual", Title = "Update Budget Transaction", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = false)]
   [Description(
     "Change a transaction's amount, description or date. The transaction is found by its current description under the item; "
       + "a combined transaction's member stays combined, so change its date only together with the other members. "
@@ -563,7 +563,7 @@ public sealed class BudgetEditTools
   /// <summary>
   /// Agent API tool delete_actual.
   /// </summary>
-  [McpServerTool(Name = "delete_actual", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
+  [McpServerTool(Name = "delete_actual", Title = "Delete Budget Transaction", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
   [Description(
     "Delete a transaction from a budget item. This cannot be undone; confirm with the user first. "
       + "When several transactions under the item share the description, give actualDate or actualAmount to say which one."
@@ -599,7 +599,7 @@ public sealed class BudgetEditTools
   /// <summary>
   /// Agent API tool move_actual.
   /// </summary>
-  [McpServerTool(Name = "move_actual", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
+  [McpServerTool(Name = "move_actual", Title = "Move Budget Transaction", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
   [Description(
     "Move a transaction to another budget item, for example a purchase recorded under Groceries that belongs under Restaurants. "
       + "Its amount, date, description and account stay as they are. To move only part of it use split_actual. "
@@ -637,7 +637,7 @@ public sealed class BudgetEditTools
   /// <summary>
   /// Agent API tool set_actual_account.
   /// </summary>
-  [McpServerTool(Name = "set_actual_account", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = false)]
+  [McpServerTool(Name = "set_actual_account", Title = "Set Budget Transaction Account", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = false)]
   [Description(
     "Change which account a transaction is linked to, or remove the link by leaving accountLinkId empty. "
       + "Only three kinds of transaction have an account of their own: a credit card purchase (move it to another card), "
@@ -676,7 +676,7 @@ public sealed class BudgetEditTools
   /// <summary>
   /// Agent API tool set_item_account.
   /// </summary>
-  [McpServerTool(Name = "set_item_account", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = false)]
+  [McpServerTool(Name = "set_item_account", Title = "Set Budget Item Account", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = false)]
   [Description(
     "Set a budget item's default account, shown as [default-acct:...] in get_budget_summary, or remove it by leaving accountLinkId empty. "
       + "New transactions of the item then use it: for a transfer item it is the account the money moves to, "
@@ -709,7 +709,7 @@ public sealed class BudgetEditTools
   /// <summary>
   /// Agent API tool reorder_category.
   /// </summary>
-  [McpServerTool(Name = "reorder_category", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = false)]
+  [McpServerTool(Name = "reorder_category", Title = "Reorder Budget Category", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = false)]
   [Description("Move a category to another place in the budget's list of categories. Only the order changes." + NamesHint)]
   public Task<string> ReorderCategory(
     [Description(YearHint)] int year,
@@ -729,7 +729,7 @@ public sealed class BudgetEditTools
   /// <summary>
   /// Agent API tool reorder_item.
   /// </summary>
-  [McpServerTool(Name = "reorder_item", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = false)]
+  [McpServerTool(Name = "reorder_item", Title = "Reorder Budget Item", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = false)]
   [Description(
     "Move a budget item to another place within its category. Only the order changes; to move a transaction to another item use move_actual. "
       + "The items of the revolving credit category, and of an income category that holds a transfer item, cannot be reordered."
@@ -759,7 +759,7 @@ public sealed class BudgetEditTools
   /// <summary>
   /// Agent API tool move_budget.
   /// </summary>
-  [McpServerTool(Name = "move_budget", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
+  [McpServerTool(Name = "move_budget", Title = "Move Budget to Another Month", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
   [Description("Move part of one item's budgeted amount to another item. Only the budgeted amounts change; no transactions are moved." + NamesHint)]
   public Task<string> MoveBudget(
     [Description(YearHint)] int year,
@@ -788,7 +788,7 @@ public sealed class BudgetEditTools
   /// <summary>
   /// Agent API tool rectify_budget.
   /// </summary>
-  [McpServerTool(Name = "rectify_budget", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = false)]
+  [McpServerTool(Name = "rectify_budget", Title = "Rectify Budget", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = false)]
   [Description(
     "Rectify the whole budget: set every item's budgeted amount to what was actually spent on it. "
       + "Items with no spending are set to zero and overspent items are raised to match. This overwrites every budgeted amount in the month; confirm with the user first."
@@ -807,7 +807,7 @@ public sealed class BudgetEditTools
   /// <summary>
   /// Agent API tool rectify_category.
   /// </summary>
-  [McpServerTool(Name = "rectify_category", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = false)]
+  [McpServerTool(Name = "rectify_category", Title = "Rectify Budget Category", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = false)]
   [Description("Rectify one category: set the budgeted amount of every item in it to what was actually spent on that item." + NamesHint)]
   public Task<string> RectifyCategory(
     [Description(YearHint)] int year,
@@ -825,7 +825,7 @@ public sealed class BudgetEditTools
   /// <summary>
   /// Agent API tool rectify_item.
   /// </summary>
-  [McpServerTool(Name = "rectify_item", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = false)]
+  [McpServerTool(Name = "rectify_item", Title = "Rectify Budget Item", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = false)]
   [Description("Rectify one item: set its budgeted amount to what was actually spent on it." + NamesHint)]
   public Task<string> RectifyItem(
     [Description(YearHint)] int year,
@@ -848,7 +848,7 @@ public sealed class BudgetEditTools
   /// <summary>
   /// Agent API tool get_available_accounts.
   /// </summary>
-  [McpServerTool(Name = "get_available_accounts", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+  [McpServerTool(Name = "get_available_accounts", Title = "Get Accounts Available to a Budget", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
   [Description(
     "List the accounts a budget transaction can be linked to, each with its id and its categories' ids. "
       + "Use the account's id as accountLinkId and a category's id as accountCategoryLinkId when calling add_actual, "

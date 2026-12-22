@@ -50,7 +50,7 @@ public sealed class AccountManagementTools
   /// <summary>
   /// Agent API account tool list_account_options.
   /// </summary>
-  [McpServerTool(Name = "list_account_options", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+  [McpServerTool(Name = "list_account_options", Title = "List Account Options", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
   [Description(
     "List what an account can be made of: every account type with its sub types, and for each sub type its category types and its deposit and withdrawal types. "
       + "Call it before create_account, add_account_category, or add_account_transaction with a transactionType. "
@@ -66,7 +66,7 @@ public sealed class AccountManagementTools
   /// <summary>
   /// Agent API account tool build_new_account, then POST accounting/accounts/createAccount.
   /// </summary>
-  [McpServerTool(Name = "create_account", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
+  [McpServerTool(Name = "create_account", Title = "Create Account", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
   [Description(
     "Create a new account, for example a savings account or a credit card. It starts with one category and no transactions; "
       + "to give it an opening balance use set_account_balance or add_account_transaction afterwards. "
@@ -113,7 +113,7 @@ public sealed class AccountManagementTools
   /// <summary>
   /// Agent API account tool rename_account.
   /// </summary>
-  [McpServerTool(Name = "rename_account", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = false)]
+  [McpServerTool(Name = "rename_account", Title = "Rename Account", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = false)]
   [Description("Rename an account. Two accounts of the same type cannot share a name." + NamesHint)]
   public Task<string> RenameAccount(
     [Description(YearHint)] int year,
@@ -135,7 +135,7 @@ public sealed class AccountManagementTools
   /// <summary>
   /// Agent API account tool remove_account.
   /// </summary>
-  [McpServerTool(Name = "remove_account", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
+  [McpServerTool(Name = "remove_account", Title = "Remove Account", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
   [Description(
     "Remove an account from view; confirm with the user first. An account that has ever had a transaction is hidden and keeps its history; "
       + "one that never had any is deleted for good. Only an account whose balance is zero at the start and end of the month can be removed. "
@@ -152,7 +152,7 @@ public sealed class AccountManagementTools
   /// <summary>
   /// Agent API account tool add_account_category.
   /// </summary>
-  [McpServerTool(Name = "add_account_category", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
+  [McpServerTool(Name = "add_account_category", Title = "Add Account Category", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
   [Description(
     "Add a category (a fund) to an account, for example a 'Vacation' goal inside a savings account. A category cannot be deleted afterwards, only renamed. "
       + "When the account's sub type offers more than one category type, name one; list_account_options shows them."
@@ -180,7 +180,7 @@ public sealed class AccountManagementTools
   /// <summary>
   /// Agent API account tool rename_account_category.
   /// </summary>
-  [McpServerTool(Name = "rename_account_category", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = false)]
+  [McpServerTool(Name = "rename_account_category", Title = "Rename Account Category", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = false)]
   [Description("Rename a category (a fund) of an account." + NamesHint)]
   public Task<string> RenameAccountCategory(
     [Description(YearHint)] int year,
@@ -204,7 +204,7 @@ public sealed class AccountManagementTools
   /// <summary>
   /// Agent API account tool add_account_transaction.
   /// </summary>
-  [McpServerTool(Name = "add_account_transaction", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
+  [McpServerTool(Name = "add_account_transaction", Title = "Add Account Transaction", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
   [Description(
     "Add a transaction directly to an account: money in (deposit) or money out (withdrawal). "
       + "Use it for something that is not part of the budget, such as interest earned, a fee or a correction. "
@@ -244,7 +244,7 @@ public sealed class AccountManagementTools
   /// <summary>
   /// Agent API account tool update_account_transaction.
   /// </summary>
-  [McpServerTool(Name = "update_account_transaction", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = false)]
+  [McpServerTool(Name = "update_account_transaction", Title = "Update Account Transaction", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = false)]
   [Description(
     "Change a transaction of an account: its amount, description, date or type, or move it to another category of the same account. "
       + "A deposit stays a deposit and a withdrawal a withdrawal. "
@@ -281,7 +281,7 @@ public sealed class AccountManagementTools
   /// <summary>
   /// Agent API account tool delete_account_transaction.
   /// </summary>
-  [McpServerTool(Name = "delete_account_transaction", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
+  [McpServerTool(Name = "delete_account_transaction", Title = "Delete Account Transaction", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
   [Description(
     "Delete a transaction that was entered directly in an account. This cannot be undone; confirm with the user first. "
       + BudgetOwnedHint
@@ -305,7 +305,7 @@ public sealed class AccountManagementTools
   /// <summary>
   /// Agent API account tool set_account_transaction_verified.
   /// </summary>
-  [McpServerTool(Name = "set_account_transaction_verified", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
+  [McpServerTool(Name = "set_account_transaction_verified", Title = "Set Account Transaction Verified", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
   [Description(
     "Mark ONE transaction of an account as verified, meaning checked against the bank or card statement, or clear that mark. "
       + "To mark every transaction of an account in a month use verify_account_transactions instead."
@@ -332,7 +332,7 @@ public sealed class AccountManagementTools
   /// <summary>
   /// Agent API account tool combine_account_transactions.
   /// </summary>
-  [McpServerTool(Name = "combine_account_transactions", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
+  [McpServerTool(Name = "combine_account_transactions", Title = "Combine Account Transactions", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
   [Description(
     "Mark transactions of ONE account as one combined transaction, so they match a single line on the bank or card statement; "
       + "get_accounts_summary then shows them with the same [combined:...] tag. "
@@ -356,7 +356,7 @@ public sealed class AccountManagementTools
   /// <summary>
   /// Agent API account tool separate_account_transactions.
   /// </summary>
-  [McpServerTool(Name = "separate_account_transactions", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
+  [McpServerTool(Name = "separate_account_transactions", Title = "Separate Account Transactions", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
   [Description(
     "Take transactions of an account out of the combined transaction they belong to. The transactions themselves stay, with their amounts. "
       + "Other members stay combined with each other."
@@ -378,7 +378,7 @@ public sealed class AccountManagementTools
   /// <summary>
   /// Agent API account tool transfer_between_accounts.
   /// </summary>
-  [McpServerTool(Name = "transfer_between_accounts", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
+  [McpServerTool(Name = "transfer_between_accounts", Title = "Transfer Between Accounts", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
   [Description(
     "Move money directly from one account to another, outside the budget: a withdrawal from one and a matching deposit in the other, both recorded as already verified. "
       + "Use it for a move that is neither income nor spending, such as shifting money between two savings accounts. "
@@ -416,7 +416,7 @@ public sealed class AccountManagementTools
   /// <summary>
   /// Agent API account tool find_account, then POST accounting/accounts/{accountId}/set-balance-as-of.
   /// </summary>
-  [McpServerTool(Name = "set_account_balance", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
+  [McpServerTool(Name = "set_account_balance", Title = "Set Account Balance", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
   [Description(
     "Set what an account's balance was on one or more dates, the website's 'Set Value'. trackItsValue adds a growth or loss entry on each date to reach that balance, "
       + "and adjusts the next entry after it so later balances stay as they were. Use it for accounts whose value moves by itself, such as investments or a house, and to give a new account its opening balance. "
@@ -485,7 +485,7 @@ public sealed class AccountManagementTools
   /// <summary>
   /// GET accounting/accounts/months-status
   /// </summary>
-  [McpServerTool(Name = "get_months_status", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+  [McpServerTool(Name = "get_months_status", Title = "Get Open and Closed Months", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
   [Description(
     "List recent months with whether each month's budget and accounts are closed, can be closed, or are blocked and why (for example transactions not yet verified). "
       + "Use it before close_budget or close_account_month. The user needs level 3 for this; the API says so when they do not have it."
@@ -503,7 +503,7 @@ public sealed class AccountManagementTools
   /// <summary>
   /// POST accounting/accounts/close-month/{year}/{month}
   /// </summary>
-  [McpServerTool(Name = "close_account_month", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
+  [McpServerTool(Name = "close_account_month", Title = "Close Account Month", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
   [Description(
     "Close a month for all of the user's accounts: it becomes read-only and its balances are fixed for the dashboards. Confirm with the user first. "
       + "The month's budget must be closed first (close_budget), and every account transaction in the month must be verified (verify_account_transactions). "
@@ -524,7 +524,7 @@ public sealed class AccountManagementTools
   /// <summary>
   /// POST accounting/accounts/reopen-month/{year}/{month}
   /// </summary>
-  [McpServerTool(Name = "reopen_account_month", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
+  [McpServerTool(Name = "reopen_account_month", Title = "Reopen Account Month", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
   [Description(
     "Reopen a closed month for all of the user's accounts, so its transactions can be changed again. Confirm with the user first: "
       + "the experience points earned by closing it are taken back. The month's budget stays closed until reopen_budget."

@@ -35,7 +35,7 @@ public sealed class BudgetLifecycleTools
   /// <summary>
   /// POST budgeting/budgets/{id}/set-prediction
   /// </summary>
-  [McpServerTool(Name = "set_budget_prediction", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = false)]
+  [McpServerTool(Name = "set_budget_prediction", Title = "Set Budget Prediction", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = false)]
   [Description(
     "Set the budget's prediction: a snapshot of what each category is budgeted now, which closing the budget later measures the month against ('on target' experience points). "
       + "Setting it again replaces the snapshot. The website only offers this in the first 5 days of the budget's month, when it also earns experience points once; "
@@ -60,7 +60,7 @@ public sealed class BudgetLifecycleTools
   /// <summary>
   /// POST budgeting/budgets/{id}/close
   /// </summary>
-  [McpServerTool(Name = "close_budget", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
+  [McpServerTool(Name = "close_budget", Title = "Close Budget", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
   [Description(
     "Close a month's budget: it becomes read-only and the user earns experience points, more when spending matched the prediction. Confirm with the user first. "
       + "A budget can be closed when every dollar is accounted for, meaning nothing is left over or overspent; the API refuses with the reason otherwise "
@@ -90,7 +90,7 @@ public sealed class BudgetLifecycleTools
   /// <summary>
   /// POST budgeting/budgets/{id}/reopen
   /// </summary>
-  [McpServerTool(Name = "reopen_budget", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
+  [McpServerTool(Name = "reopen_budget", Title = "Reopen Budget", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
   [Description(
     "Reopen a closed budget so it can be changed again. Confirm with the user first: the experience points earned by closing it are taken back. "
       + "If the month's accounts are closed too, reopen those first with reopen_account_month; the API refuses otherwise."
@@ -113,7 +113,7 @@ public sealed class BudgetLifecycleTools
   /// <summary>
   /// DELETE budgeting/budgets
   /// </summary>
-  [McpServerTool(Name = "delete_budget", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
+  [McpServerTool(Name = "delete_budget", Title = "Delete Budget", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
   [Description(
     "Delete a month's whole budget: every category, item and transaction in it, and the account entries those transactions made. This cannot be undone. "
       + "Only do it when the user has asked for exactly this and has confirmed it after being told what will be lost. "
