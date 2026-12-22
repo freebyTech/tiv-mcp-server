@@ -4,12 +4,13 @@ An open source [Model Context Protocol](https://modelcontextprotocol.io) server 
 
 It is a thin wrapper: it handles sign-in, defines tools, and passes each call through to the trackItsValue API using the user's own token. It holds no business logic and has no database access. Levels and permissions stay enforced by the API.
 
-> **Status:** in production. The hosted server is at `https://mcp.trackitsvalue.com/mcp` (Streamable HTTP). It offers 87 tools, all listed under [Tools](#tools), and the trackItsValue API accepts its tokens.
+> **Status:** in production. The hosted server is at `https://mcp.trackitsvalue.com/mcp` (Streamable HTTP). It offers 89 tools, all listed under [Tools](#tools), and the trackItsValue API accepts its tokens.
 
 With the user's sign-in and consent, an assistant can:
 
 - **Read** budgets, accounts, holdings, recurring items, trends, the debt payoff plan, wealth over time and notifications.
-- **Change a budget:** record, split, combine and move transactions; add, change and remove items and categories; create, close, reopen and delete a month's budget.
+- **Create a budget:** ask the user the New Budget Wizard's questions and build their first budget from the answers, or copy an earlier month.
+- **Change a budget:** record, split, combine and move transactions; add, change and remove items and categories; close, reopen and delete a month's budget.
 - **Change accounts:** create and rename accounts and their categories, add and correct transactions, transfer between accounts, mark transactions verified, set a balance, and close or reopen a month.
 - **Change holdings:** add, correct and remove purchase lots and watched assets.
 
@@ -225,6 +226,8 @@ refuses, nothing is saved. These tools need a connection that was granted `data:
 | Tool                     | Description                                                                |
 | ------------------------ | -------------------------------------------------------------------------- |
 | `create_budget`          | Create a month's budget as a copy of an earlier month, without its transactions (`POST budgeting/budgets/copy`) |
+| `get_budget_wizard_questions` | List the New Budget Wizard's questions, worded and ordered as on the website, with the answer each one fills. A fixed list: calls no service, reads nothing of the user's, and is not counted (read-only) |
+| `create_budget_from_answers` | Create a month's budget from the user's answers to those questions, as the website's wizard does; this is how a first budget is made (`POST budgeting/budgets/createNewBudget`) |
 | `add_actual`             | Record a transaction against a budget item                                 |
 | `add_actuals`            | Record up to 50 transactions in one month at once, all or nothing, saved once; optionally as one combined transaction |
 | `split_actual`           | Split a transaction between budget items; the parts stay one combined transaction |
@@ -308,7 +311,7 @@ reports the calls that were made (`POST usage/record`), both as the signed-in us
 - When the allowance is used up, the tool does not run and the error gives the limit, the plan
   and the date the count starts again.
 - A call that is refused, fails, or has a bad argument is not counted.
-- `get_server_info` is never counted.
+- `get_server_info` and `get_budget_wizard_questions` are never counted: neither calls a service nor reads the user's data.
 - If the check or the report itself fails, the tool call is not affected; the failure is logged.
 
 So that a tool call does not wait on two extra requests, the asking and reporting happen in the

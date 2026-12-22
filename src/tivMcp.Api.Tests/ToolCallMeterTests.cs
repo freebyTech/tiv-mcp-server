@@ -221,6 +221,9 @@ public class ToolCallMeterTests
   public void Every_tool_is_counted_except_the_connection_check()
   {
     Assert.False(ToolCallMetering.IsMetered("get_server_info"));
+    // The wizard's questions are a fixed list: no service is called and nothing of the user's is read.
+    Assert.False(ToolCallMetering.IsMetered("get_budget_wizard_questions"));
+    Assert.True(ToolCallMetering.IsMetered("create_budget_from_answers"));
     Assert.True(ToolCallMetering.IsMetered("get_budget_summary"));
     Assert.True(ToolCallMetering.IsMetered("verify_account_transactions"));
     Assert.True(ToolCallMetering.IsMetered("a_tool_added_later"));

@@ -10,8 +10,9 @@ namespace tivMcp.Api.Services;
 /// </summary>
 public static class ToolCallMetering
 {
-  // Reads nothing of the user's and calls no service; it is how a connection is confirmed.
-  private static readonly HashSet<string> Unmetered = new(StringComparer.Ordinal) { "get_server_info" };
+  // These read nothing of the user's and call no service: one confirms a connection, the other
+  // is the fixed list of questions an assistant asks before it creates a budget.
+  private static readonly HashSet<string> Unmetered = new(StringComparer.Ordinal) { "get_server_info", "get_budget_wizard_questions" };
 
   /// <summary>
   /// Whether calls to the named tool count against the allowance.
