@@ -4,7 +4,7 @@ An open source [Model Context Protocol](https://modelcontextprotocol.io) server 
 
 It is a thin wrapper: it handles sign-in, defines tools, and passes each call through to the trackItsValue API using the user's own token. It holds no business logic and has no database access. Levels and permissions stay enforced by the API.
 
-> **Status:** in production. The hosted server is at `https://mcp.trackitsvalue.com/mcp` (Streamable HTTP). It offers 89 tools, all listed under [Tools](#tools), and the trackItsValue API accepts its tokens.
+> **Status:** in production. The hosted server is at `https://mcp.trackitsvalue.com/mcp` (Streamable HTTP). It offers 90 tools, all listed under [Tools](#tools), and the trackItsValue API accepts its tokens.
 
 With the user's sign-in and consent, an assistant can:
 
@@ -289,11 +289,12 @@ transactions are given by name.
 | `separate_account_transactions`    | Take transactions out of their combined transaction                      |
 | `transfer_between_accounts`        | Move money directly between two accounts, outside the budget             |
 | `set_account_balance`              | Preview or set an account's balance on given dates (`POST accounting/accounts/{id}/set-balance-as-of`) |
+| `set_up_account_interest`          | Set up the recurring interest on an account from its yearly rate (`POST accounting/accounts/{id}/recurrences/interest`) |
 | `get_months_status`                | Which months' budgets and accounts are closed, can be closed, or are blocked (`GET accounting/accounts/months-status`, read-only) |
 | `close_account_month`              | Close a month for all accounts (`POST accounting/accounts/close-month/{year}/{month}`) |
 | `reopen_account_month`             | Reopen a closed month (`POST accounting/accounts/reopen-month/{year}/{month}`) |
 
-Not covered: recurring account transactions, editing an existing Set Value entry and image
+Not covered: recurring account transactions other than interest, editing an existing Set Value entry and image
 attachments. Holdings have their own tools, under [Changing holdings](#changing-holdings).
 
 What a user may see is decided by the trackItsValue API, not by this server. When the API
