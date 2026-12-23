@@ -31,6 +31,22 @@ public class McpAppOptionsValidatorTests
   }
 
   [Fact]
+  public void The_financial_news_api_address_is_optional_but_checked_when_given()
+  {
+    var without = ValidOptions();
+    var given = ValidOptions();
+    given.TivFinApiBaseUrl = "http://fin-api:8080";
+    var malformed = ValidOptions();
+    malformed.TivFinApiBaseUrl = "fin-api:8080";
+
+    Assert.False(without.HasFinApi());
+    Assert.Empty(McpAppOptionsValidator.Validate(without));
+    Assert.True(given.HasFinApi());
+    Assert.Empty(McpAppOptionsValidator.Validate(given));
+    Assert.Contains("MCPAPP__TIVFINAPIBASEURL must be an absolute http or https URL", Assert.Single(McpAppOptionsValidator.Validate(malformed)));
+  }
+
+  [Fact]
   public void Fully_configured_options_are_valid()
   {
     Assert.Empty(McpAppOptionsValidator.Validate(ValidOptions()));

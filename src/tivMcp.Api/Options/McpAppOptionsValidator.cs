@@ -25,6 +25,11 @@ public static class McpAppOptionsValidator
     // The audience doubles as the OAuth resource identifier, which the MCP authorization spec
     // requires to be the server's URL.
     ValidateAbsoluteHttpUrl(errors, options.StsAudience, "STSAUDIENCE");
+    // Optional: only checked when given.
+    if (options.HasFinApi())
+    {
+      ValidateAbsoluteHttpUrl(errors, options.TivFinApiBaseUrl, "TIVFINAPIBASEURL");
+    }
 
     return errors;
   }

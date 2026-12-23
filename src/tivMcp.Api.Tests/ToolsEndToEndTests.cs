@@ -252,6 +252,9 @@ public class ToolsEndToEndTests
     var toolNames = typeof(Startup)
       .Assembly.GetTypes()
       .Where(type => type.GetCustomAttribute<McpServerToolTypeAttribute>() != null)
+      // The news source tools are only offered where the financial news API is configured, which
+      // this host is not; NewsSourceToolsEndToEndTests checks how they are announced.
+      .Where(type => type != typeof(Tools.NewsSourceTools))
       .SelectMany(type => type.GetMethods())
       .Select(method => method.GetCustomAttribute<McpServerToolAttribute>())
       .Where(attribute => attribute != null)
