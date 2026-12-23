@@ -51,7 +51,8 @@ internal sealed class McpTestHost : IAsyncDisposable
     HttpMessageHandler? tivApi = null,
     HttpMessageHandler? tivAgentApi = null,
     RecordingLoggerProvider? logs = null,
-    IReadOnlyDictionary<string, string?>? settings = null
+    IReadOnlyDictionary<string, string?>? settings = null,
+    HttpMessageHandler? tivFinApi = null
   )
   {
     // Development, as beta runs: there the host checks at startup that every registered service
@@ -101,6 +102,10 @@ internal sealed class McpTestHost : IAsyncDisposable
     builder.Services.AddHttpClient(TivApiClient.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => tivApiHandler);
     var tivAgentApiHandler = tivAgentApi ?? new FakeTivApi(_ => throw new InvalidOperationException("This test did not expect a call to the trackItsValue agent API."));
     builder.Services.AddHttpClient(TivAgentApiClient.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => tivAgentApiHandler);
+
+    // Only registered by the server when the financial news API's address is among the settings.
+    var tivFinApiHandler = tivFinApi ?? new FakeTivApi(_ => throw new InvalidOperationException("This test did not expect a call to the financial news API."));
+    builder.Services.AddHttpClient(TivFinApiClient.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => tivFinApiHandler);
 
     var app = builder.Build();
     startup.ConfigureApplication(app);

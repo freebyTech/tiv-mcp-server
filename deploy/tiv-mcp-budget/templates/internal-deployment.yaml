@@ -52,6 +52,14 @@ spec:
                   name: {{ .Values.internal.additionalAudiencesSecret.name | quote }}
                   key: {{ .Values.internal.additionalAudiencesSecret.key | quote }}
                   optional: true
+            # Only this copy is given the financial news API's address, so only it offers the news
+            # source tools: that API accepts the website's sign-in, which only this copy takes.
+            - name: MCPAPP__TIVFINAPIBASEURL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.internal.finApiBaseUrlSecret.name | quote }}
+                  key: {{ .Values.internal.finApiBaseUrlSecret.key | quote }}
+                  optional: true
             - name: USAGEMETERING__SYNCMODE
               value: {{ .Values.usageSyncMode | default "Background" | quote }}
             - name: LOG_FORMAT

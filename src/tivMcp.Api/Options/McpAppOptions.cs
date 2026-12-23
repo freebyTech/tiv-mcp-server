@@ -24,6 +24,18 @@ public class McpAppOptions
   public string TivAgentApiBaseUrl { get; set; }
 
   /// <summary>
+  /// The base URL of the trackItsValue financial news API, pulled from the environment variable
+  /// MCPAPP__TIVFINAPIBASEURL. Optional: the tools that manage the news sources are only offered
+  /// where it is set, which should be only where that API accepts the tokens this server does.
+  /// </summary>
+  public string TivFinApiBaseUrl { get; set; }
+
+  /// <summary>
+  /// Whether the financial news API is configured, and so whether its tools are offered.
+  /// </summary>
+  public bool HasFinApi() => !string.IsNullOrWhiteSpace(TivFinApiBaseUrl);
+
+  /// <summary>
   /// The Authority for the Security Token Service, pulled from the environment variable
   /// MCPAPP__STSAUTHORITY.
   /// </summary>

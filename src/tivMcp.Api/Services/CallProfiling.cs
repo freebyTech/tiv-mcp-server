@@ -22,6 +22,9 @@ public static class CallProfiling
   /// <summary>Each request to the trackItsValue agent API.</summary>
   public const string AgentApiDebugId = "AgentApi";
 
+  /// <summary>The debug ID under which each request to the financial news API is timed.</summary>
+  public const string FinApiDebugId = "FinApi";
+
   /// <summary>
   /// The filter to register with the MCP server's call-tool pipeline. Register it before the
   /// other filters so its time covers them.

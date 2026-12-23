@@ -172,7 +172,7 @@ public class Startup
 
     services.AddSingleton(new ServerInfo(_appName, _fullVersion));
 
-    services
+    var mcpServer = services
       .AddMcpServer(options =>
       {
         // What every assistant is told on connecting: which tools to prefer and how to read a failure.
@@ -207,6 +207,15 @@ public class Startup
       .WithTools<BudgetWizardTools>()
       .WithTools<BudgetLifecycleTools>()
       .WithTools<TrendTools>();
+
+    // The news source tools call the financial news API, so they are only offered where its
+    // address is given. That should be only where that API accepts the tokens this server does.
+    if (mcpAppOptions.HasFinApi())
+    {
+      services.AddHttpClient(TivFinApiClient.HttpClientName);
+      services.AddScoped<ITivFinApiClient, TivFinApiClient>();
+      mcpServer.WithTools<NewsSourceTools>();
+    }
   }
 
   /// <summary>
