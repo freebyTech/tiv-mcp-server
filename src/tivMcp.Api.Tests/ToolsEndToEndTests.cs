@@ -75,6 +75,7 @@ public class ToolsEndToEndTests
     "separate_account_transactions",
     "set_account_balance",
     "set_account_transaction_verified",
+    "set_up_account_interest",
     "transfer_between_accounts",
     "update_account_transaction",
   ];
@@ -133,6 +134,7 @@ public class ToolsEndToEndTests
     "create_budget",
     "create_budget_from_answers",
     "lookup_asset",
+    "set_up_account_interest",
     "transfer_between_accounts",
   ];
 
@@ -915,9 +917,10 @@ public class ToolsEndToEndTests
     );
     // The account tools that save through the account page's Save say the same about the accounts.
     Assert.All(
-      AccountManagementTools.Except(["create_account", "set_account_balance", "close_account_month", "reopen_account_month"]),
+      AccountManagementTools.Except(["create_account", "set_account_balance", "set_up_account_interest", "close_account_month", "reopen_account_month"]),
       name => Assert.Contains("check with get_accounts_summary before retrying", descriptions[name])
     );
+    Assert.Contains("check with get_account_recurrences before retrying", descriptions["set_up_account_interest"]);
     Assert.Contains("check with list_accounts before retrying", descriptions["create_account"]);
     Assert.Contains("use add_actuals instead", descriptions["add_actual"]);
     Assert.Contains("Repeating a call is safe", descriptions["verify_account_transactions"]);

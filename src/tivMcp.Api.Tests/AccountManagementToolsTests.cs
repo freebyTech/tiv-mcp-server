@@ -17,6 +17,8 @@ public class AccountManagementToolsTests
   private readonly FakeAccountEditor _editor = new();
   private readonly FakeTivApiClient _api = new();
 
+  private const string AccountId = "3f2504e0-4f89-11d3-9a0c-0305e82c3301";
+
   private AccountManagementTools Tools => new(_editor, _api);
 
   private void AssertSaved(string tool, Dictionary<string, object?> arguments)
@@ -313,6 +315,94 @@ public class AccountManagementToolsTests
 
     Assert.EndsWith("Nothing was saved.", error.Message);
     Assert.Empty(_api.Posts);
+  }
+
+  [Fact]
+  public async Task SetUpAccountInterest_sends_the_rate_alone_and_says_when_it_posts()
+  {
+    _api.JsonToReturn = """{"id":"r-1","description":"Interest","percent":24.99,"materializationMode":0,"graceDays":25,"recurrenceType":1}""";
+
+    var answer = await Tools.SetUpAccountInterest(" 3F2504E0-4F89-11D3-9A0C-0305E82C3301 ", 24.99m);
+
+    var post = Assert.Single(_api.Posts);
+    Assert.Equal("accounting/accounts/3f2504e0-4f89-11d3-9a0c-0305e82c3301/recurrences/interest", post.Path);
+    Assert.Equal("""{"annualRatePercent":24.99}""", post.Body);
+    Assert.Equal("Saved. Interest of 24.99% a year is set up on the account as 'Interest'. It posts when each month's budget is closed. Grace period: 25 days. Nothing was posted now.", answer);
+    Assert.Empty(_editor.Calls);
+  }
+
+  [Fact]
+  public async Task SetUpAccountInterest_passes_on_everything_it_is_given()
+  {
+    _api.JsonToReturn = """{"id":"r-2","description":"Promo rate","percent":0.99,"materializationMode":1}""";
+
+    var answer = await Tools.SetUpAccountInterest(AccountId, 0.99m, 17, 21, true, "SimpleMonthly", " Promo rate ", "2027-01-01", "2027-06-30");
+
+    var body = JsonSerializer.Deserialize<JsonElement>(Assert.Single(_api.Posts).Body);
+    Assert.Equal(0.99m, body.GetProperty("annualRatePercent").GetDecimal());
+    Assert.Equal("Promo rate", body.GetProperty("description").GetString());
+    Assert.Equal(17, body.GetProperty("statementCloseDay").GetInt32());
+    Assert.Equal(21, body.GetProperty("graceDays").GetInt32());
+    Assert.True(body.GetProperty("hasGracePeriod").GetBoolean());
+    Assert.Equal("simpleMonthly", body.GetProperty("method").GetString());
+    Assert.Equal("2027-01-01", body.GetProperty("startsOn").GetString());
+    Assert.Equal("2027-06-30", body.GetProperty("endsOn").GetString());
+    Assert.Equal("Saved. Interest of 0.99% a year is set up on the account as 'Promo rate'. It posts when each account month is closed. Nothing was posted now.", answer);
+  }
+
+  [Fact]
+  public async Task SetUpAccountInterest_still_reports_success_when_the_answer_cannot_be_read()
+  {
+    _api.JsonToReturn = "not json";
+
+    var answer = await Tools.SetUpAccountInterest(AccountId, 4.25m, description: "Savings interest");
+
+    Assert.Equal("Saved. Interest of 4.25% a year is set up on the account as 'Savings interest'. Nothing was posted now.", answer);
+  }
+
+  [Theory]
+  [InlineData(0)]
+  [InlineData(0.001)]
+  [InlineData(-1)]
+  [InlineData(1000)]
+  [InlineData(24.995)]
+  public async Task SetUpAccountInterest_checks_the_rate_before_anything_is_sent(double rate)
+  {
+    var error = await Assert.ThrowsAsync<McpException>(() => Tools.SetUpAccountInterest(AccountId, (decimal)rate));
+
+    Assert.StartsWith("annualRatePercent must be between 0.01 and 999.99", error.Message);
+    Assert.Empty(_api.Posts);
+  }
+
+  [Fact]
+  public async Task SetUpAccountInterest_checks_its_other_arguments_before_anything_is_sent()
+  {
+    var badId = await Assert.ThrowsAsync<McpException>(() => Tools.SetUpAccountInterest("Visa", 24.99m));
+    var badDay = await Assert.ThrowsAsync<McpException>(() => Tools.SetUpAccountInterest(AccountId, 24.99m, statementCloseDay: 32));
+    var badGrace = await Assert.ThrowsAsync<McpException>(() => Tools.SetUpAccountInterest(AccountId, 24.99m, graceDays: 61));
+    var badMethod = await Assert.ThrowsAsync<McpException>(() => Tools.SetUpAccountInterest(AccountId, 24.99m, method: "compound"));
+    var badDate = await Assert.ThrowsAsync<McpException>(() => Tools.SetUpAccountInterest(AccountId, 24.99m, startsOn: "January"));
+
+    Assert.StartsWith("accountId must be an id", badId.Message);
+    Assert.StartsWith("statementCloseDay must be between 1 and 31", badDay.Message);
+    Assert.StartsWith("graceDays must be between 0 and 60", badGrace.Message);
+    Assert.StartsWith("method must be", badMethod.Message);
+    Assert.StartsWith("startsOn must be a date written as YYYY-MM-DD", badDate.Message);
+    Assert.Empty(_api.Posts);
+  }
+
+  [Fact]
+  public async Task SetUpAccountInterest_passes_the_apis_refusal_on_and_says_what_it_means()
+  {
+    _api.PostFailure = new TivCallFailedException("This account already has interest set up ('Interest' at 19.99%).", 409, "trackItsValue", "ref12345");
+    var refused = await Assert.ThrowsAsync<TivCallFailedException>(() => Tools.SetUpAccountInterest(AccountId, 24.99m));
+    _api.PostFailure = new TivCallFailedException("No answer.", 0, "trackItsValue", "ref12345");
+    var unknown = await Assert.ThrowsAsync<TivCallFailedException>(() => Tools.SetUpAccountInterest(AccountId, 24.99m));
+
+    Assert.Equal("Setting up the interest failed. This account already has interest set up ('Interest' at 19.99%). Nothing was saved.", refused.Message);
+    Assert.Equal(409, refused.StatusCode);
+    Assert.Equal(unknown.OutcomeUnknown, unknown.Message.EndsWith("Check with get_account_recurrences before retrying."));
+    Assert.StartsWith("Setting up the interest failed. No answer.", unknown.Message);
   }
 
   [Fact]

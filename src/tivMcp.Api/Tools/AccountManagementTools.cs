@@ -483,6 +483,95 @@ public sealed class AccountManagementTools
   }
 
   /// <summary>
+  /// POST accounting/accounts/{accountId}/recurrences/interest
+  /// </summary>
+  [McpServerTool(Name = "set_up_account_interest", Title = "Set Up Account Interest", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
+  [Description(
+    "Set up the recurring interest on an account from its yearly rate, the website's 'Set Up Interest': interest charged on a credit card or loan, or earned on savings. "
+      + "trackItsValue then works the interest out from the balance and posts it by itself each month, so do not also add it by hand with add_account_transaction. "
+      + "Nothing is posted by this call: card interest posts when the month's budget is closed (close_budget), every other account's when the account month is closed (close_account_month). "
+      + "The kind of account decides the rest: a card uses its average daily balance and a 25 day grace period unless told otherwise, a loan or savings account the last month's ending balance. "
+      + "An account that already has interest is refused; get_account_recurrences shows what it has, and changing or ending it is done on the website. "
+      + "If this fails after 'Setting up the interest failed', check with get_account_recurrences before retrying, so the interest is not set up twice."
+  )]
+  public async Task<string> SetUpAccountInterest(
+    [Description("The account's id, as list_accounts returned it.")] string accountId,
+    [Description("The yearly rate as a percent, between 0.01 and 999.99 with at most two decimals. For example 24.99 for a card's APR or 4.25 for a savings rate.")] decimal annualRatePercent,
+    [Description("The day of the month the statement closes, 1 to 31; the interest is dated that day. Leave empty for the end of the month.")] int? statementCloseDay = null,
+    [Description("Credit cards only: how many days after the statement closes the user has to pay it in full and owe no interest, 0 to 60. Leave empty for 25.")] int? graceDays = null,
+    [Description("Credit cards only: false when the card has no grace period. Leave empty otherwise.")] bool? hasGracePeriod = null,
+    [Description("'averageDailyBalance' (how card issuers bill) or 'simpleMonthly' (last month's ending balance times the rate, divided by 12). Leave empty for the account's usual one.")]
+      string? method = null,
+    [Description("What the interest line is called, at most 128 characters. Leave empty for 'Interest'.")] string? description = null,
+    [Description("The first day the rate applies, written as YYYY-MM-DD. Leave empty to start now.")] string? startsOn = null,
+    [Description("The last day the rate applies, written as YYYY-MM-DD, for a promotional rate. Leave empty for no end.")] string? endsOn = null,
+    CancellationToken cancellationToken = default
+  )
+  {
+    var id = ToolArguments.RequireId(nameof(accountId), accountId);
+    if (annualRatePercent < 0.01m || annualRatePercent > 999.99m || decimal.Round(annualRatePercent, 2) != annualRatePercent)
+    {
+      throw new McpException($"{nameof(annualRatePercent)} must be between 0.01 and 999.99 with at most two decimals, for example 24.99.");
+    }
+    if (statementCloseDay.HasValue)
+    {
+      ToolArguments.RequireRange(nameof(statementCloseDay), statementCloseDay.Value, 1, 31);
+    }
+    if (graceDays.HasValue)
+    {
+      ToolArguments.RequireRange(nameof(graceDays), graceDays.Value, 0, 60);
+    }
+
+    var request = new AccountInterestRequest
+    {
+      AnnualRatePercent = annualRatePercent,
+      Description = ToolArguments.OptionalText(nameof(description), description),
+      StatementCloseDay = statementCloseDay,
+      GraceDays = graceDays,
+      HasGracePeriod = hasGracePeriod,
+      Method = string.IsNullOrWhiteSpace(method) ? null : ToolArguments.RequireOneOf(nameof(method), method, "averageDailyBalance", "simpleMonthly"),
+      StartsOn = ToolArguments.OptionalDate(nameof(startsOn), startsOn),
+      EndsOn = ToolArguments.OptionalDate(nameof(endsOn), endsOn),
+    };
+
+    // The API picks the entry type, the method and when it posts from the kind of account, and
+    // refuses an account that already has interest.
+    string json;
+    try
+    {
+      json = await _tivApi.PostJsonAsync($"{AccountsPath}/{id}/recurrences/interest", JsonSerializer.Serialize(request), cancellationToken);
+    }
+    catch (Services.TivCallFailedException failure)
+    {
+      throw failure.During(
+        "Setting up the interest failed.",
+        failure.OutcomeUnknown ? "The interest may or may not have been set up. Check with get_account_recurrences before retrying." : "Nothing was saved."
+      );
+    }
+
+    SavedAccountInterest? saved = null;
+    try
+    {
+      saved = JsonSerializer.Deserialize<SavedAccountInterest>(json);
+    }
+    catch (JsonException)
+    {
+      // Saved all the same: the API answered with success.
+    }
+
+    var rate = (saved?.Percent ?? annualRatePercent).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+    var posts = saved?.MaterializationMode switch
+    {
+      0 => " It posts when each month's budget is closed.",
+      1 => " It posts when each account month is closed.",
+      _ => string.Empty,
+    };
+    var grace = saved?.GraceDays is int days ? $" Grace period: {days} days." : string.Empty;
+
+    return $"Saved. Interest of {rate}% a year is set up on the account as '{saved?.Description ?? request.Description ?? "Interest"}'.{posts}{grace} Nothing was posted now.";
+  }
+
+  /// <summary>
   /// GET accounting/accounts/months-status
   /// </summary>
   [McpServerTool(Name = "get_months_status", Title = "Get Open and Closed Months", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
