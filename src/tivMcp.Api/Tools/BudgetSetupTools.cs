@@ -34,7 +34,7 @@ public sealed class BudgetSetupTools
     "Create the budget for a month that does not have one yet, as a copy of an earlier month: the same categories, items and budgeted amounts, with no transactions. "
       + "By default the month before is copied; give copyFromYear and copyFromMonth to copy a different month. "
       + "Use this when another tool says there is no budget for the month yet. "
-      + "It is refused when the month already has a budget, and it cannot make a user's very first budget: that is done in trackItsValue itself."
+      + "It is refused when the month already has a budget, and it cannot make a user's very first budget, which has nothing to copy: use create_budget_from_answers for that."
   )]
   public async Task<string> CreateBudget(
     [Description("The four-digit year of the budget to create, for example 2026.")] int year,

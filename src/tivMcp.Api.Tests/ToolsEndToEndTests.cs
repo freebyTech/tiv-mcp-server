@@ -28,6 +28,7 @@ public class ToolsEndToEndTests
     "get_available_accounts",
     "get_budget",
     "get_budget_summary",
+    "get_budget_wizard_questions",
     "get_category_trends",
     "get_debt_payoff_plan",
     "get_holding",
@@ -90,6 +91,7 @@ public class ToolsEndToEndTests
     "add_item",
     "combine_actuals",
     "create_budget",
+    "create_budget_from_answers",
     "close_budget",
     "delete_actual",
     "delete_budget",
@@ -129,6 +131,7 @@ public class ToolsEndToEndTests
     "add_holding",
     "create_account",
     "create_budget",
+    "create_budget_from_answers",
     "lookup_asset",
     "transfer_between_accounts",
   ];
@@ -697,6 +700,98 @@ public class ToolsEndToEndTests
   }
 
   [Fact]
+  public async Task Creating_a_budget_from_wizard_answers_posts_them_as_the_signed_in_user()
+  {
+    string? sent = null;
+    var api = new FakeTivApi(request =>
+    {
+      sent = request.Content!.ReadAsStringAsync().Result;
+      return FakeTivApi.Json("""{"id":"b-2","isNew":false,"estimatedIncome":4200,"estimatedSpending":600}""");
+    });
+    await using var host = await McpTestHost.StartAsync(api);
+    var token = McpTestHost.CreateToken();
+
+    var response = await CallTool(
+      host,
+      token,
+      "create_budget_from_answers",
+      new
+      {
+        year = 2026,
+        month = 12,
+        answers = new
+        {
+          paycheckAmount = 2100,
+          paycheckCount = 2,
+          groceriesAmount = 600,
+        },
+      }
+    );
+
+    Assert.False(IsError(response));
+    Assert.StartsWith("Created the budget for 2026-12 from the wizard answers. Estimated income is 4200.00 and estimated spending is 600.00 a month.", ResultText(response));
+    var request = Assert.Single(api.Requests);
+    Assert.Equal(HttpMethod.Post, request.Method);
+    Assert.Equal($"{McpTestHost.TivApiBaseUrl}/budgeting/budgets/createNewBudget", request.RequestUri!.AbsoluteUri);
+    Assert.Equal(token, request.Headers.Authorization!.Parameter);
+    var body = JsonDocument.Parse(sent!).RootElement;
+    Assert.Equal("default", body.GetProperty("description").GetString());
+    var questions = body.GetProperty("budgetWizardQuestion");
+    Assert.True(questions.GetProperty("receivePaychecks").GetBoolean());
+    Assert.Equal(2, questions.GetProperty("paycheckCount").GetInt32());
+    Assert.Equal(600m, questions.GetProperty("groceriesAmount").GetDecimal());
+    Assert.False(questions.GetProperty("payMortgage").GetBoolean());
+  }
+
+  [Fact]
+  public async Task The_wizard_refuses_a_month_that_already_has_a_budget_in_the_apis_words()
+  {
+    var api = FakeTivApi.Returning("\"A budget named 'default' already exists for 2026-12.\"", HttpStatusCode.Conflict);
+    await using var host = await McpTestHost.StartAsync(api);
+
+    var response = await CallTool(
+      host,
+      McpTestHost.CreateToken(),
+      "create_budget_from_answers",
+      new
+      {
+        year = 2026,
+        month = 12,
+        answers = new { groceriesAmount = 600 },
+      }
+    );
+
+    Assert.True(IsError(response));
+    Assert.Contains("A budget named 'default' already exists for 2026-12.", ResultText(response));
+  }
+
+  [Fact]
+  public async Task The_wizard_questions_are_listed_without_calling_the_api_and_the_answers_carry_them_too()
+  {
+    var api = FakeTivApi.Returning("{}");
+    await using var host = await McpTestHost.StartAsync(api);
+    var token = McpTestHost.CreateToken();
+
+    var response = await CallTool(host, token, "get_budget_wizard_questions", new { });
+    var tools = await Rpc(host, token, "tools/list");
+
+    Assert.False(IsError(response));
+    Assert.Contains("Do you pay for groceries?", ResultText(response));
+    Assert.Empty(api.Requests);
+    // The create tool's own argument schema words each answer as its question.
+    var schema = tools
+      .GetProperty("result")
+      .GetProperty("tools")
+      .EnumerateArray()
+      .Single(tool => tool.GetProperty("name").GetString() == "create_budget_from_answers")
+      .GetProperty("inputSchema")
+      .GetRawText();
+    Assert.Contains("Do you pay for groceries?", schema);
+    Assert.Contains("groceriesAmount", schema);
+    Assert.Contains("paycheckCount", schema);
+  }
+
+  [Fact]
   public async Task When_the_month_already_has_a_budget_the_user_is_told_so()
   {
     var api = new FakeTivApi(request =>
@@ -796,6 +891,7 @@ public class ToolsEndToEndTests
     Assert.Contains("tell the user that reference exactly", instructions);
     Assert.Contains("use add_actuals, not add_actual repeatedly", instructions);
     Assert.Contains("create_budget makes one", instructions);
+    Assert.Contains("ask them the questions from get_budget_wizard_questions and pass their answers to create_budget_from_answers", instructions);
   }
 
   [Fact]
@@ -810,11 +906,11 @@ public class ToolsEndToEndTests
       .GetProperty("tools")
       .EnumerateArray()
       .ToDictionary(tool => tool.GetProperty("name").GetString()!, tool => tool.GetProperty("description").GetString()!);
-    // create_budget saves through a different call, which either makes the whole budget or nothing.
+    // create_budget and create_budget_from_answers save through different calls, which either make the whole budget or nothing.
     // verify_account_transactions saves no budget, and says itself that repeating it is safe.
     Assert.All(
       // The holdings tools save no budget either: each is one request the API saves whole or refuses.
-      WriteTools.Except(["create_budget", "verify_account_transactions"]).Except(AccountManagementTools).Except(HoldingEditTools),
+      WriteTools.Except(["create_budget", "create_budget_from_answers", "verify_account_transactions"]).Except(AccountManagementTools).Except(HoldingEditTools),
       name => Assert.Contains("check with get_budget_summary before retrying", descriptions[name])
     );
     // The account tools that save through the account page's Save say the same about the accounts.
