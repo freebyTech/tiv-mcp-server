@@ -43,6 +43,19 @@ public class TivFinApiClientTests
     Assert.Equal("""{"feeds":[]}""", answer);
   }
 
+  [Fact]
+  public async Task Delete_calls_the_path_with_its_query_as_the_signed_in_user()
+  {
+    var finApi = FakeTivApi.Returning("""{"done":true}""");
+
+    var answer = await Client(finApi, "abc.def.ghi").DeleteAsync("sources/feeds/yahoo_t_True", new Dictionary<string, string> { ["articles"] = "true" });
+
+    Assert.Equal(HttpMethod.Delete, finApi.SingleRequest.Method);
+    Assert.Equal("https://fin.example.test/fin/sources/feeds/yahoo_t_True?articles=true", finApi.SingleRequest.RequestUri!.AbsoluteUri);
+    Assert.Equal("abc.def.ghi", finApi.SingleRequest.Headers.Authorization!.Parameter);
+    Assert.Equal("""{"done":true}""", answer);
+  }
+
   [Theory]
   [InlineData("POST")]
   [InlineData("PUT")]

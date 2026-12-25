@@ -14,7 +14,7 @@ public class NewsSourceToolsEndToEndTests
 {
   private const string FinApiBaseUrl = "https://fin.example.test/fin";
 
-  private static readonly string[] NewsSourceTools = ["add_news_backfill_site", "add_news_feed", "list_news_sources", "set_news_source_enabled"];
+  private static readonly string[] NewsSourceTools = ["add_news_backfill_site", "add_news_feed", "delete_news_source", "list_news_sources", "set_news_source_enabled"];
 
   private static readonly Dictionary<string, string?> WithFinApi = new() { ["MCPAPP:TIVFINAPIBASEURL"] = FinApiBaseUrl };
 
@@ -76,7 +76,7 @@ public class NewsSourceToolsEndToEndTests
       Assert.False(string.IsNullOrWhiteSpace(tool.GetProperty("title").GetString()));
       Assert.Equal(tool.GetProperty("title").GetString(), annotations.GetProperty("title").GetString());
       Assert.Equal(name == "list_news_sources", annotations.GetProperty("readOnlyHint").GetBoolean());
-      Assert.Equal(name == "set_news_source_enabled", annotations.GetProperty("destructiveHint").GetBoolean());
+      Assert.Equal(name is "set_news_source_enabled" or "delete_news_source", annotations.GetProperty("destructiveHint").GetBoolean());
       Assert.StartsWith("For trackItsValue administrators only", tool.GetProperty("description").GetString());
     }
     var titles = tools.Values.Select(tool => tool.GetProperty("title").GetString()).ToList();
