@@ -54,10 +54,15 @@ internal:
   additionalAudiencesSecret:
     name: tiv-mcp-budget-secrets
     key: MCPAPP__STSADDITIONALAUDIENCES
+  # The address of the financial news API (MCPAPP__TIVFINAPIBASEURL), for the news source tools.
+  # Optional: while the secret has no such key, those tools are not offered.
+  finApiBaseUrlSecret:
+    name: tiv-mcp-budget-secrets
+    key: MCPAPP__TIVFINAPIBASEURL
 
 usageSyncMode: "Background"
 # Debug IDs whose timings are logged (PROFILER__DEBUGLOGGINGIDLIST__0, __1, ...):
-# any of ToolCall, BudgetApi, AgentApi, or "*" for all. Empty logs no timings.
+# any of ToolCall, BudgetApi, AgentApi, FinApi, or "*" for all. Empty logs no timings.
 profilerDebugIds: []
 # Logs, traces and metrics. See the README, "Observability". Not secrets.
 #   logFormat    LOG_FORMAT. "json": one JSON object per line with the trace id, for a log

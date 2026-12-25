@@ -42,6 +42,7 @@ All configuration comes from environment variables. Every setting in the table i
 | `MCPAPP__STSAUTHORITY`  | OAuth authorization server (Auth0 tenant URL) that issues the tokens this server accepts |
 | `MCPAPP__STSAUDIENCE`   | This server's own public URL including `/mcp`. Tokens must be issued for it, and it is published as the OAuth resource |
 | `MCPAPP__STSADDITIONALAUDIENCES` | Optional. Further audiences whose tokens are accepted, separated by commas. Empty by default: only tokens issued for this server are accepted. See "Calls from a first-party service" |
+| `MCPAPP__TIVFINAPIBASEURL` | Optional. Base URL of the trackItsValue financial news API. Only when it is set are the news source tools offered. See "Managing news sources" |
 
 ## Sign-in and authorization
 
@@ -296,6 +297,26 @@ transactions are given by name.
 
 Not covered: recurring account transactions other than interest, editing an existing Set Value entry and image
 attachments. Holdings have their own tools, under [Changing holdings](#changing-holdings).
+
+### Managing news sources
+
+For trackItsValue administrators: where the financial news is collected from, and adding to it.
+Each tool is one call to the trackItsValue financial news API, which holds the source registry,
+checks every option and refuses anyone who is not an administrator; this server only checks the
+shape of the arguments. These tools are offered only where `MCPAPP__TIVFINAPIBASEURL` is set.
+Set it only where that API accepts the tokens this server accepts. In the Helm chart that is the
+internal copy (`internal.finApiBaseUrlSecret`), whose callers hold the website's sign-in; the
+copy behind the Ingress does not get it, so assistants connected from outside are not offered
+these tools.
+
+| Tool                      | API endpoint                                              | Description |
+| ------------------------- | --------------------------------------------------------- | ----------- |
+| `list_news_sources`       | `GET sources`                                             | Every feed and backfill site with its options, and when each feed was last read (read-only) |
+| `add_news_feed`           | `POST sources/feeds`                                      | Add an RSS or Atom feed: id, name, address, mode, and optionally poll interval, parser, topics, ticker, terms and whether it starts switched on |
+| `add_news_backfill_site`  | `POST sources/backfill-sites`                             | Register a site whose sitemaps are walked for older articles: id, site, address pattern, and optionally sitemaps, child sitemap filter and minimum words |
+| `set_news_source_enabled` | `PUT sources/feeds/{id}/enabled`, `PUT sources/backfill-sites/{id}/enabled` | Switch a feed or backfill site on or off |
+
+Not covered: changing a source's other options, deleting one, and running a backfill.
 
 What a user may see is decided by the trackItsValue API, not by this server. When the API
 refuses a call (not signed in, a feature the user's level has not unlocked, a plan limit, or a

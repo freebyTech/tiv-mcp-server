@@ -17,6 +17,9 @@ internal static class TivCallFailures
   /// <summary>The trackItsValue agent API, in words.</summary>
   public const string AgentApi = "agent API";
 
+  /// <summary>How the financial news API is named in the log and in errors.</summary>
+  public const string FinApi = "financial news API";
+
   // Enough of a body to see what went wrong without filling the log with a whole budget.
   private const int LongestBodyLogged = 1000;
 
