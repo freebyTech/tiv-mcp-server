@@ -75,6 +75,18 @@ public class TivFinApiClient : ITivFinApiClient
     return SendAsync(request, Method.Put, path, cancellationToken);
   }
 
+  /// <inheritdoc />
+  public Task<string> DeleteAsync(string path, IReadOnlyDictionary<string, string>? query = null, CancellationToken cancellationToken = default)
+  {
+    var request = new RestRequest(path);
+    foreach (var parameter in query ?? new Dictionary<string, string>())
+    {
+      request.AddQueryParameter(parameter.Key, parameter.Value);
+    }
+
+    return SendAsync(request, Method.Delete, path, cancellationToken);
+  }
+
   private async Task<string> SendAsync(RestRequest request, Method method, string path, CancellationToken cancellationToken)
   {
     string token;

@@ -184,4 +184,54 @@ public class NewsSourceToolsTests
     Assert.StartsWith("id must be 3 to 64", badId.Message);
     Assert.Empty(_finApi.Puts);
   }
+
+  [Theory]
+  [InlineData("feed", "fed_press", "sources/feeds/fed_press")]
+  [InlineData("Feed", " yahoo_t_True ", "sources/feeds/yahoo_t_True")]
+  [InlineData("backfillSite", "fool", "sources/backfill-sites/fool")]
+  public async Task DeleteNewsSource_keeps_the_articles_unless_told_otherwise(string kind, string id, string path)
+  {
+    await Tools.DeleteNewsSource(kind, id);
+
+    var sent = Assert.Single(_finApi.Deletes);
+    Assert.Equal(path, sent.Path);
+    Assert.Null(sent.Query);
+  }
+
+  [Fact]
+  public async Task DeleteNewsSource_asks_for_the_articles_to_go_only_when_deleteArticles_is_true()
+  {
+    _finApi.JsonToReturn = """{"kind":"feed","id":"fool_news","done":false,"articles_removed":4000,"articles_remaining":41923}""";
+
+    var answer = await Tools.DeleteNewsSource("feed", "fool_news", deleteArticles: true);
+
+    var sent = Assert.Single(_finApi.Deletes);
+    Assert.Equal("sources/feeds/fool_news", sent.Path);
+    Assert.Equal("true", Assert.Single(sent.Query!).Value);
+    Assert.Equal("articles", sent.Query!.Keys.Single());
+    Assert.Equal(_finApi.JsonToReturn, answer);
+  }
+
+  [Fact]
+  public async Task DeleteNewsSource_checks_its_arguments_before_anything_is_sent()
+  {
+    var badKind = await Assert.ThrowsAsync<McpException>(() => Tools.DeleteNewsSource("site", "cnbc", true));
+    var badId = await Assert.ThrowsAsync<McpException>(() => Tools.DeleteNewsSource("feed", "../admin", true));
+
+    Assert.StartsWith("kind must be one of: feed, backfillSite", badKind.Message);
+    Assert.StartsWith("id must be 3 to 64", badId.Message);
+    Assert.Empty(_finApi.Deletes);
+  }
+
+  [Fact]
+  public async Task DeleteNewsSource_says_whether_anything_may_have_been_removed_when_it_fails()
+  {
+    _finApi.DeleteFailure = new TivCallFailedException("trackItsValue refused this request: The feed 'fool_news' has 45923 collected articles.", 409, "financial news API", "ref12345");
+    var refused = await Assert.ThrowsAsync<TivCallFailedException>(() => Tools.DeleteNewsSource("feed", "fool_news"));
+    _finApi.DeleteFailure = new TivCallFailedException("No answer.", 0, "financial news API", "ref12345");
+    var unknown = await Assert.ThrowsAsync<TivCallFailedException>(() => Tools.DeleteNewsSource("feed", "fool_news", true));
+
+    Assert.Equal("Deleting the source failed. trackItsValue refused this request: The feed 'fool_news' has 45923 collected articles. Nothing was deleted.", refused.Message);
+    Assert.Equal("Deleting the source failed. No answer. Some of it may have been removed. Check with list_news_sources, and call again to carry on: repeating is safe.", unknown.Message);
+  }
 }

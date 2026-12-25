@@ -81,7 +81,7 @@ public sealed class NewsSourceTools
       + "mode says how articles are read: 'fulltext_rss' when the feed itself carries the whole article, 'fetch_page' to fetch the linked page (only where the site's robots.txt allows), "
       + "'rss_only' to keep just the feed's title and description (for paywalled publishers; a paywall is never worked around). "
       + "Before adding, read the publisher's terms and record what they say about reuse in terms and termsUrl, or 'review' when nobody has read them yet; confirm the feed with the user first. "
-      + "A feed whose id or address is already there is refused. A feed added by mistake can be switched off with set_news_source_enabled; these tools do not delete."
+      + "A feed whose id or address is already there is refused. A feed added by mistake can be switched off with set_news_source_enabled, or removed with delete_news_source."
       + RetryHint
   )]
   public async Task<string> AddNewsFeed(
@@ -182,6 +182,43 @@ public sealed class NewsSourceTools
     var source = RequireSourceId(nameof(id), id, allowUpperCase: true);
 
     return _finApi.PutJsonAsync($"{SourcesPath}/{collection}/{Uri.EscapeDataString(source)}/enabled", enabled ? """{"enabled":true}""" : """{"enabled":false}""", cancellationToken);
+  }
+
+  /// <summary>
+  /// DELETE sources/feeds/{id} or DELETE sources/backfill-sites/{id}
+  /// </summary>
+  [McpServerTool(Name = "delete_news_source", Title = "Delete News Source", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = false)]
+  [Description(
+    AdminHint
+      + "Delete a news feed or a backfill site for good. To only stop collecting from it, use set_news_source_enabled instead: that keeps what was collected. "
+      + "A source that has collected articles is refused, with their number, unless deleteArticles is true. "
+      + "With deleteArticles true every article collected from it is removed as well, from the search too, and CANNOT be brought back: "
+      + "it is for a publisher whose terms turn out not to allow the collection. Tell the user how many articles will go and confirm first. "
+      + "Where another source carried the same story, that copy takes the removed article's place. "
+      + "A large removal is not finished when this answers: 'done' is false and it carries on by itself; call again with the same arguments to see how far it is. Repeating a call is safe."
+  )]
+  public async Task<string> DeleteNewsSource(
+    [Description("'feed' or 'backfillSite'.")] string kind,
+    [Description("The source's id, as list_news_sources shows it.")] string id,
+    [Description("True also removes every article collected from it, for good. False (the default) deletes only a source that collected nothing.")] bool deleteArticles = false,
+    CancellationToken cancellationToken = default
+  )
+  {
+    var collection = ToolArguments.RequireOneOf(nameof(kind), kind, "feed", "backfillSite") == "feed" ? "feeds" : "backfill-sites";
+    var source = RequireSourceId(nameof(id), id, allowUpperCase: true);
+    var query = deleteArticles ? new Dictionary<string, string> { ["articles"] = "true" } : null;
+
+    try
+    {
+      return await _finApi.DeleteAsync($"{SourcesPath}/{collection}/{Uri.EscapeDataString(source)}", query, cancellationToken);
+    }
+    catch (TivCallFailedException failure)
+    {
+      throw failure.During(
+        "Deleting the source failed.",
+        failure.OutcomeUnknown ? "Some of it may have been removed. Check with list_news_sources, and call again to carry on: repeating is safe." : "Nothing was deleted."
+      );
+    }
   }
 
   private async Task<string> AddAsync(string path, string body, CancellationToken cancellationToken)
