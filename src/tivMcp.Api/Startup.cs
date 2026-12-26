@@ -245,6 +245,9 @@ public class Startup
     // Unauthenticated liveness/readiness probe. Returns nothing about users or configuration.
     app.MapGet(McpConstants.HealthPath, () => Results.Ok(new { status = "ok" }));
 
+    // Glama Connectors' ownership claim. Read by Glama without a token, so no authorization.
+    app.MapGet(McpConstants.GlamaClaimPath, () => Results.Content(McpConstants.GlamaClaimJson, "application/json"));
+
     // Every MCP request must carry a valid token for this server.
     app.MapMcp(McpConstants.McpPath).RequireAuthorization();
   }
