@@ -312,7 +312,7 @@ these tools.
 | Tool                      | API endpoint                                              | Description |
 | ------------------------- | --------------------------------------------------------- | ----------- |
 | `list_news_sources`       | `GET sources`                                             | Every feed and backfill site with its options, and when each feed was last read (read-only) |
-| `add_news_feed`           | `POST sources/feeds`                                      | Add an RSS or Atom feed: id, name, address, mode, and optionally poll interval, parser, topics, ticker, terms and whether it starts switched on |
+| `add_news_feed`           | `POST sources/feeds`                                      | Add an RSS or Atom feed, or a publisher's news sitemap read as one (mode `news_sitemap`): id, name, address, mode, and optionally poll interval, parser, topics, ticker, terms and whether it starts switched on |
 | `add_news_backfill_site`  | `POST sources/backfill-sites`                             | Register a site whose sitemaps are walked for older articles: id, site, address pattern, and optionally sitemaps, child sitemap filter and minimum words |
 | `set_news_source_enabled` | `PUT sources/feeds/{id}/enabled`, `PUT sources/backfill-sites/{id}/enabled` | Switch a feed or backfill site on or off |
 | `delete_news_source`      | `DELETE sources/feeds/{id}`, `DELETE sources/backfill-sites/{id}` | Delete a feed or backfill site for good. One that has collected articles is refused unless `deleteArticles` is true, which also removes every article collected from it, from the search as well; a large removal carries on after the call answers |

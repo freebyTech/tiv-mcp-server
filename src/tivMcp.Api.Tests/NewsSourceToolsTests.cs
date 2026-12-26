@@ -42,6 +42,17 @@ public class NewsSourceToolsTests
   }
 
   [Fact]
+  public async Task AddNewsFeed_takes_a_publishers_news_sitemap()
+  {
+    _finApi.JsonToReturn = """{"id":"ex_news","enabled":true}""";
+
+    await Tools.AddNewsFeed("ex_news", "Example news", "https://news.example.com/news-sitemap.xml", "News_Sitemap");
+
+    var post = Assert.Single(_finApi.Posts);
+    Assert.Equal("""{"id":"ex_news","name":"Example news","url":"https://news.example.com/news-sitemap.xml","mode":"news_sitemap","enabled":true}""", post.Body);
+  }
+
+  [Fact]
   public async Task AddNewsFeed_sends_only_what_it_is_given()
   {
     _finApi.JsonToReturn = """{"id":"ecb_press","enabled":true}""";
@@ -99,7 +110,7 @@ public class NewsSourceToolsTests
     Assert.Equal("name is required.", noName.Message);
     Assert.StartsWith("url must be a full web address", badUrl.Message);
     Assert.StartsWith("url must be a full web address", withPassword.Message);
-    Assert.StartsWith("mode must be one of: fulltext_rss, fetch_page, rss_only", badMode.Message);
+    Assert.StartsWith("mode must be one of: fulltext_rss, fetch_page, rss_only, news_sitemap", badMode.Message);
     Assert.StartsWith("pollMinutes must be between 5 and 10080", badPoll.Message);
     Assert.StartsWith("termsUrl must be a full web address", badTerms.Message);
     Assert.Empty(_finApi.Posts);

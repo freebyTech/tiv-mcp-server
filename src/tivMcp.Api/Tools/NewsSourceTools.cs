@@ -22,7 +22,7 @@ public sealed class NewsSourceTools
   private const string IdHint = "A short unique id of 3 to 64 lower-case letters, digits or underscores, for example 'ecb_press'. It cannot be changed afterwards.";
   private const string RetryHint = " If this fails after 'Adding the source failed', check with list_news_sources before retrying, so it is not added twice.";
 
-  private static readonly string[] FeedModes = ["fulltext_rss", "fetch_page", "rss_only"];
+  private static readonly string[] FeedModes = ["fulltext_rss", "fetch_page", "rss_only", "news_sitemap"];
 
   private readonly ITivFinApiClient _finApi;
 
@@ -77,9 +77,10 @@ public sealed class NewsSourceTools
   [McpServerTool(Name = "add_news_feed", Title = "Add News Feed", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
   [Description(
     AdminHint
-      + "Add a feed (RSS or Atom) to collect financial news from. It is read on the collector's next pass, with no restart, and then every pollMinutes. "
+      + "Add a feed (RSS or Atom, or a publisher's news sitemap) to collect financial news from. It is read on the collector's next pass, with no restart, and then every pollMinutes. "
       + "mode says how articles are read: 'fulltext_rss' when the feed itself carries the whole article, 'fetch_page' to fetch the linked page (only where the site's robots.txt allows), "
-      + "'rss_only' to keep just the feed's title and description (for paywalled publishers; a paywall is never worked around). "
+      + "'rss_only' to keep just the feed's title and description (for paywalled publishers; a paywall is never worked around), "
+      + "'news_sitemap' when url is not a feed but the publisher's news sitemap (its list of latest articles with dates, usually /news-sitemap.xml): each new page is fetched as for 'fetch_page', and a page that is paywalled or refused is not stored. "
       + "Before adding, read the publisher's terms and record what they say about reuse in terms and termsUrl, or 'review' when nobody has read them yet; confirm the feed with the user first. "
       + "A feed whose id or address is already there is refused. A feed added by mistake can be switched off with set_news_source_enabled, or removed with delete_news_source."
       + RetryHint
@@ -87,8 +88,8 @@ public sealed class NewsSourceTools
   public async Task<string> AddNewsFeed(
     [Description(IdHint)] string id,
     [Description("The feed's name as people read it, at most 200 characters, for example 'ECB press releases'.")] string name,
-    [Description("The feed's RSS or Atom address, starting with https:// or http://.")] string url,
-    [Description("'fulltext_rss', 'fetch_page' or 'rss_only'.")] string mode,
+    [Description("The feed's RSS or Atom address (for mode 'news_sitemap', the sitemap's address), starting with https:// or http://.")] string url,
+    [Description("'fulltext_rss', 'fetch_page', 'rss_only' or 'news_sitemap'.")] string mode,
     [Description("How often the feed is read, in minutes, 5 to 10080. Leave empty for 30.")] int? pollMinutes = null,
     [Description("A source-specific parser, only when the feed needs one; list_news_sources shows them under options. Leave empty otherwise.")] string? parser = null,
     [Description("Topics added to every article from this feed, lower-case with underscores, for example 'ai_models'. At most 10. Leave empty for none.")] string[]? topics = null,
