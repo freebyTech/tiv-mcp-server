@@ -59,6 +59,9 @@ internal:
   finApiBaseUrlSecret:
     name: tiv-mcp-budget-secrets
     key: MCPAPP__TIVFINAPIBASEURL
+  # MCPAPP__METERTOOLCALLS for the internal copy. False: the in-app advisor's tool calls do not
+  # count against the user's assistant tool allowance (its questions have their own).
+  meterToolCalls: false
 
 usageSyncMode: "Background"
 # Debug IDs whose timings are logged (PROFILER__DEBUGLOGGINGIDLIST__0, __1, ...):

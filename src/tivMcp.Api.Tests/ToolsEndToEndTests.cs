@@ -1021,6 +1021,22 @@ public class ToolsEndToEndTests
   }
 
   [Fact]
+  public async Task Where_tool_calls_are_not_counted_the_allowance_is_neither_asked_about_nor_used()
+  {
+    // The copy for the in-app advisor: even an allowance that is used up does not stop a tool there.
+    var api = FakeTivApi.Returning("[]");
+    api.RespondToUsage = _ => FakeTivApi.Json(AllowanceUsedUp);
+    await using var host = await McpTestHost.StartAsync(api, settings: new Dictionary<string, string?> { ["MCPAPP:METERTOOLCALLS"] = "false" });
+
+    var response = await CallTool(host, McpTestHost.CreateToken(), "list_accounts", new { });
+
+    Assert.False(IsError(response));
+    Assert.Equal("[]", ResultText(response));
+    Assert.Empty(api.UsageRequests);
+    Assert.Single(api.Requests);
+  }
+
+  [Fact]
   public async Task Confirming_the_connection_is_not_counted_and_asks_the_api_nothing()
   {
     var api = FakeTivApi.Returning("{}");

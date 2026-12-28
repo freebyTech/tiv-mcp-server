@@ -60,6 +60,10 @@ spec:
                   name: {{ .Values.internal.finApiBaseUrlSecret.name | quote }}
                   key: {{ .Values.internal.finApiBaseUrlSecret.key | quote }}
                   optional: true
+            # The advisor's question is already counted against its own allowance; the tool calls
+            # it makes here do not also count against the user's assistant allowance.
+            - name: MCPAPP__METERTOOLCALLS
+              value: {{ .Values.internal.meterToolCalls | default false | quote }}
             - name: USAGEMETERING__SYNCMODE
               value: {{ .Values.usageSyncMode | default "Background" | quote }}
             - name: LOG_FORMAT

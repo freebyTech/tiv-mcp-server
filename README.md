@@ -43,6 +43,7 @@ All configuration comes from environment variables. Every setting in the table i
 | `MCPAPP__STSAUDIENCE`   | This server's own public URL including `/mcp`. Tokens must be issued for it, and it is published as the OAuth resource |
 | `MCPAPP__STSADDITIONALAUDIENCES` | Optional. Further audiences whose tokens are accepted, separated by commas. Empty by default: only tokens issued for this server are accepted. See "Calls from a first-party service" |
 | `MCPAPP__TIVFINAPIBASEURL` | Optional. Base URL of the trackItsValue financial news API. Only when it is set are the news source tools offered. See "Managing news sources" |
+| `MCPAPP__METERTOOLCALLS` | Optional, default `true`. `false` stops tool calls counting against the user's monthly assistant allowance. Set only on the internal copy, which the in-app advisor calls: its questions are counted against the advisor's own allowance. |
 
 ## Sign-in and authorization
 
