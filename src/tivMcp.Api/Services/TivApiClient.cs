@@ -89,6 +89,15 @@ public class TivApiClient : ITivApiClient
   }
 
   /// <inheritdoc />
+  public async Task<string> PatchJsonAsync(string path, string jsonBody, CancellationToken cancellationToken = default)
+  {
+    var request = new RestRequest(path);
+    request.AddStringBody(jsonBody, ContentType.Json);
+
+    return await ExecuteAsync(request, Method.Patch, cancellationToken);
+  }
+
+  /// <inheritdoc />
   public async Task<string> PostJsonAsync(string path, string jsonBody, CancellationToken cancellationToken = default)
   {
     var request = new RestRequest(path);

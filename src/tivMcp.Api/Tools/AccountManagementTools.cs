@@ -491,7 +491,7 @@ public sealed class AccountManagementTools
       + "trackItsValue then works the interest out from the balance and posts it by itself each month, so do not also add it by hand with add_account_transaction. "
       + "Nothing is posted by this call: card interest posts when the month's budget is closed (close_budget), every other account's when the account month is closed (close_account_month). "
       + "The kind of account decides the rest: a card uses its average daily balance and a 25 day grace period unless told otherwise, a loan or savings account the last month's ending balance. "
-      + "An account that already has interest is refused; get_account_recurrences shows what it has, and changing or ending it is done on the website. "
+      + "An account that already has interest is refused; get_account_recurrences shows what it has; update_recurrence pauses or ends it, and a different rate is set on the website. "
       + "If this fails after 'Setting up the interest failed', check with get_account_recurrences before retrying, so the interest is not set up twice."
   )]
   public async Task<string> SetUpAccountInterest(

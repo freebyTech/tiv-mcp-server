@@ -86,6 +86,9 @@ public class ToolsEndToEndTests
   // Tools that change the user's holdings. Each is one request to the API, which saves it or refuses it.
   private static readonly string[] HoldingEditTools = ["add_holding", "lookup_asset", "remove_holding", "reverse_holding_sale", "sell_holding", "swap_holdings", "transfer_holding", "update_holding"];
 
+  // Tools that change the user's recurring items. Each is one request to the API, which saves it or refuses it.
+  private static readonly string[] RecurrenceEditTools = ["delete_recurrence", "run_recurrence_now", "update_recurrence"];
+
   // Tools that change the user's data. Assistants are told so, and may ask the user first.
   private static readonly string[] WriteTools =
   [
@@ -121,6 +124,7 @@ public class ToolsEndToEndTests
     "verify_account_transactions",
     .. AccountManagementTools,
     .. HoldingEditTools,
+    .. RecurrenceEditTools,
   ];
 
   // Write tools that only ever add something; every other write tool replaces or removes data.
@@ -137,6 +141,7 @@ public class ToolsEndToEndTests
     "create_budget",
     "create_budget_from_answers",
     "lookup_asset",
+    "run_recurrence_now",
     "set_up_account_interest",
     "transfer_between_accounts",
   ];
@@ -918,7 +923,7 @@ public class ToolsEndToEndTests
     // verify_account_transactions saves no budget, and says itself that repeating it is safe.
     Assert.All(
       // The holdings tools save no budget either: each is one request the API saves whole or refuses.
-      WriteTools.Except(["create_budget", "create_budget_from_answers", "verify_account_transactions"]).Except(AccountManagementTools).Except(HoldingEditTools),
+      WriteTools.Except(["create_budget", "create_budget_from_answers", "verify_account_transactions"]).Except(AccountManagementTools).Except(HoldingEditTools).Except(RecurrenceEditTools),
       name => Assert.Contains("check with get_budget_summary before retrying", descriptions[name])
     );
     // The account tools that save through the account page's Save say the same about the accounts.

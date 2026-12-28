@@ -27,6 +27,12 @@ public interface ITivApiClient
   Task<string> PutJsonAsync(string path, string jsonBody, CancellationToken cancellationToken = default);
 
   /// <summary>
+  /// Sends a PATCH with a JSON body as the signed-in user and returns the response body exactly
+  /// as the API wrote it.
+  /// </summary>
+  Task<string> PatchJsonAsync(string path, string jsonBody, CancellationToken cancellationToken = default);
+
+  /// <summary>
   /// Sends a POST with a JSON body and returns the response body exactly as the API wrote it.
   /// </summary>
   /// <param name="path">The path below the API base URL, for example "budgeting/budgets/copy".</param>
