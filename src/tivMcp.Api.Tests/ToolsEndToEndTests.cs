@@ -44,11 +44,14 @@ public class ToolsEndToEndTests
     "get_server_info",
     "get_total_wealth_outlook",
     "get_user_status",
+    "preview_holding_sale",
     "list_account_options",
     "list_accounts",
     "list_asset_classes",
     "list_budgets",
+    "list_holding_sale_categories",
     "list_holding_sales",
+    "list_holding_transfer_targets",
     "list_holdings_tax_years",
     "list_notifications",
     "list_open_lots",
@@ -81,7 +84,7 @@ public class ToolsEndToEndTests
   ];
 
   // Tools that change the user's holdings. Each is one request to the API, which saves it or refuses it.
-  private static readonly string[] HoldingEditTools = ["add_holding", "lookup_asset", "remove_holding", "update_holding"];
+  private static readonly string[] HoldingEditTools = ["add_holding", "lookup_asset", "remove_holding", "reverse_holding_sale", "sell_holding", "swap_holdings", "transfer_holding", "update_holding"];
 
   // Tools that change the user's data. Assistants are told so, and may ask the user first.
   private static readonly string[] WriteTools =

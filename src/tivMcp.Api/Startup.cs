@@ -199,6 +199,7 @@ public class Startup
       .WithTools<UserTools>()
       .WithTools<HoldingTools>()
       .WithTools<HoldingEditTools>()
+      .WithTools<HoldingSaleTools>()
       .WithTools<AssetTools>()
       .WithTools<PlanningTools>()
       .WithTools<SummaryTools>()

@@ -12,8 +12,7 @@ namespace tivMcp.Api.Tools;
 /// and make an asset known so it can be held. Each one checks its arguments, sends a single
 /// request to the trackItsValue API and returns what the API answered; the API applies its own
 /// rules (the asset tracking level, whose account it is, a lot with recorded sales). Selling,
-/// swapping and transferring holdings are not offered here: they have tax consequences the
-/// website walks the user through.
+/// swapping and transferring holdings are in <see cref="HoldingSaleTools"/>.
 /// </summary>
 [McpServerToolType]
 public sealed class HoldingEditTools
