@@ -231,6 +231,19 @@ assistant to show the user what will be recorded and get their yes first, and ev
 | `transfer_holding`              | `POST tracking/holdings/transfers/execute`      | Change a lot's owner, account or label. `treatment` is `labelChange`, `contribution` or `taxableOwnershipChange`, sent as the API's number |
 | `reverse_holding_sale`          | `DELETE tracking/holdings/sales/{saleId}`, `POST tracking/holdings/journal/{eventGroupId}/reverse` | Undo a sale, swap or transfer |
 
+### Stock splits
+
+trackItsValue applies a split (or reverse split) to a user's lots by itself when the split happened after
+the lot was entered. A split from before a lot was entered may or may not be in the share count the user
+typed, so the user is asked; these tools read the questions and record the answers. An answer can be
+changed later, which also undoes a split that was applied automatically.
+
+| Tool                             | API endpoint                                 | Description |
+| -------------------------------- | -------------------------------------------- | ----------- |
+| `list_holding_split_questions`   | `GET tracking/holdings/splits/questions`     | The past splits the user has to be asked about, one per lot and split, with the share count each lot would have |
+| `list_holding_split_decisions`   | `GET tracking/holdings/splits/decisions`     | What was decided so far: applied (before and after) or already included; optional `holdingId` |
+| `answer_holding_split_questions` | `POST tracking/holdings/splits/answers`      | Apply a split to a lot, or record that the entered count already includes it. All answers are saved or none |
+
 ### Changing a budget
 
 Each of these mirrors a tool of the agent API, with the same name and arguments, plus the year,
