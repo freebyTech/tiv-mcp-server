@@ -16,7 +16,12 @@ internal sealed class FakeTivFinApiClient : ITivFinApiClient
 
   public List<(string Path, string Body)> Puts { get; } = [];
 
+  public List<(string Path, string Body)> Patches { get; } = [];
+
   public List<(string Path, IReadOnlyDictionary<string, string>? Query)> Deletes { get; } = [];
+
+  /// <summary>When set, every PATCH fails with this error.</summary>
+  public Exception? PatchFailure { get; set; }
 
   /// <summary>When set, every DELETE fails with this error.</summary>
   public Exception? DeleteFailure { get; set; }
@@ -40,6 +45,12 @@ internal sealed class FakeTivFinApiClient : ITivFinApiClient
   {
     Puts.Add((path, jsonBody));
     return Task.FromResult(JsonToReturn);
+  }
+
+  public Task<string> PatchJsonAsync(string path, string jsonBody, CancellationToken cancellationToken = default)
+  {
+    Patches.Add((path, jsonBody));
+    return PatchFailure != null ? Task.FromException<string>(PatchFailure) : Task.FromResult(JsonToReturn);
   }
 
   public Task<string> DeleteAsync(string path, IReadOnlyDictionary<string, string>? query = null, CancellationToken cancellationToken = default)

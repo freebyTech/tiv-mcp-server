@@ -27,6 +27,11 @@ public interface ITivFinApiClient
   Task<string> PutJsonAsync(string path, string jsonBody, CancellationToken cancellationToken = default);
 
   /// <summary>
+  /// Sends a PATCH with a JSON body and returns the response body exactly as the API wrote it.
+  /// </summary>
+  Task<string> PatchJsonAsync(string path, string jsonBody, CancellationToken cancellationToken = default);
+
+  /// <summary>
   /// Sends a DELETE and returns the response body exactly as the API wrote it.
   /// </summary>
   Task<string> DeleteAsync(string path, IReadOnlyDictionary<string, string>? query = null, CancellationToken cancellationToken = default);
