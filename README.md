@@ -206,8 +206,7 @@ summary it writes.
 ### Changing holdings
 
 Each of these is one request to the trackItsValue API, which saves it or refuses it; nothing is worked out here.
-The API tells the user's open pages that their holdings changed, so the website marks the lot. Selling, swapping
-and transferring holdings are not offered: they have tax consequences the website walks the user through.
+The API tells the user's open pages that their holdings changed, so the website marks the lot.
 
 | Tool             | API endpoint                              | Description                                                                 |
 | ---------------- | ----------------------------------------- | --------------------------------------------------------------------------- |
@@ -215,6 +214,22 @@ and transferring holdings are not offered: they have tax consequences the websit
 | `add_holding`    | `POST tracking/holdings`                  | Add one purchase lot to an account, or a watched asset when no account is given. `recordWithdrawal` also records the cost as a withdrawal from the account's cash |
 | `update_holding` | `PUT tracking/holdings/{holdingId}`       | Correct a lot. Every field is replaced, so read it with `get_holding` first  |
 | `remove_holding` | `DELETE tracking/holdings/{holdingId}`    | Remove a lot recorded by mistake. Refused when the lot has recorded sales    |
+
+### Selling, swapping and transferring holdings
+
+These record a disposal, which has tax consequences: the API works out the cost basis, the gain or loss and its
+term from the lots named, and writes the tax events. Nothing of that is worked out here. Each tool tells the
+assistant to show the user what will be recorded and get their yes first, and every one can be undone.
+
+| Tool                            | API endpoint                                    | Description |
+| ------------------------------- | ----------------------------------------------- | ----------- |
+| `list_holding_sale_categories`  | `GET tracking/holdings/sales/categories`        | The account categories the cash from a sale can go into |
+| `list_holding_transfer_targets` | `GET tracking/holdings/transfers/targets`       | The accounts a holding can be transferred into, with their categories |
+| `preview_holding_sale`          | `POST tracking/holdings/sales/preview`          | What a sale would record, per lot and in total, without recording it |
+| `sell_holding`                  | `POST tracking/holdings/sales/execute`          | Sell lots for cash: `lots` says how much comes from each lot; the total quantity sent is their sum |
+| `swap_holdings`                 | `POST tracking/holdings/swaps/execute`          | Swap one asset for another in the same account, as one record |
+| `transfer_holding`              | `POST tracking/holdings/transfers/execute`      | Change a lot's owner, account or label. `treatment` is `labelChange`, `contribution` or `taxableOwnershipChange`, sent as the API's number |
+| `reverse_holding_sale`          | `DELETE tracking/holdings/sales/{saleId}`, `POST tracking/holdings/journal/{eventGroupId}/reverse` | Undo a sale, swap or transfer |
 
 ### Changing a budget
 
