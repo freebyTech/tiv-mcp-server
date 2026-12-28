@@ -1,12 +1,15 @@
+using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
+using tivMcp.Api.Options;
 using tivMcp.Api.Services.Interfaces;
 
 namespace tivMcp.Api.Services;
 
 /// <summary>
 /// Puts the tool call allowance in front of every tool: the API is asked before a tool runs, and
-/// told after one succeeds. A call that is refused, or that fails, is not counted.
+/// told after one succeeds. A call that is refused, or that fails, is not counted. Where
+/// MCPAPP__METERTOOLCALLS is false (the copy for the in-app advisor) no call is counted.
 /// </summary>
 public static class ToolCallMetering
 {
@@ -26,7 +29,8 @@ public static class ToolCallMetering
   {
     return async (context, cancellationToken) =>
     {
-      var meter = IsMetered(context.Params?.Name) ? context.Services?.GetService<IToolCallMeter>() : null;
+      var counted = IsMetered(context.Params?.Name) && context.Services?.GetService<IOptions<McpAppOptions>>()?.Value.MeterToolCalls != false;
+      var meter = counted ? context.Services?.GetService<IToolCallMeter>() : null;
       if (meter == null)
       {
         return await next(context, cancellationToken);

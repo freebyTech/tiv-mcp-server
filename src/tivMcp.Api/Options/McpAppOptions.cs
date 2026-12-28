@@ -31,6 +31,15 @@ public class McpAppOptions
   public string TivFinApiBaseUrl { get; set; }
 
   /// <summary>
+  /// Whether tool calls count against the user's monthly assistant allowance, pulled from the
+  /// environment variable MCPAPP__METERTOOLCALLS. True unless set to false. The copy that only the
+  /// in-app financial advisor reaches sets it to false: there one question is already counted
+  /// against the advisor's own allowance, and the several tool calls it takes should not also
+  /// use up the allowance meant for the user's own assistant.
+  /// </summary>
+  public bool MeterToolCalls { get; set; } = true;
+
+  /// <summary>
   /// Whether the financial news API is configured, and so whether its tools are offered.
   /// </summary>
   public bool HasFinApi() => !string.IsNullOrWhiteSpace(TivFinApiBaseUrl);
@@ -63,9 +72,6 @@ public class McpAppOptions
   /// </summary>
   public IReadOnlyList<string> AdditionalAudiences()
   {
-    return (StsAdditionalAudiences ?? string.Empty)
-      .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-      .Distinct(StringComparer.Ordinal)
-      .ToList();
+    return (StsAdditionalAudiences ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct(StringComparer.Ordinal).ToList();
   }
 }
