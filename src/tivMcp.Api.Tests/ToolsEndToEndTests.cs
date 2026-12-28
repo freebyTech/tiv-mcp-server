@@ -51,6 +51,8 @@ public class ToolsEndToEndTests
     "list_budgets",
     "list_holding_sale_categories",
     "list_holding_sales",
+    "list_holding_split_decisions",
+    "list_holding_split_questions",
     "list_holding_transfer_targets",
     "list_holdings_tax_years",
     "list_notifications",
@@ -84,7 +86,7 @@ public class ToolsEndToEndTests
   ];
 
   // Tools that change the user's holdings. Each is one request to the API, which saves it or refuses it.
-  private static readonly string[] HoldingEditTools = ["add_holding", "lookup_asset", "remove_holding", "reverse_holding_sale", "sell_holding", "swap_holdings", "transfer_holding", "update_holding"];
+  private static readonly string[] HoldingEditTools = ["add_holding", "answer_holding_split_questions", "lookup_asset", "remove_holding", "reverse_holding_sale", "sell_holding", "swap_holdings", "transfer_holding", "update_holding"];
 
   // Tools that change the user's recurring items. Each is one request to the API, which saves it or refuses it.
   private static readonly string[] RecurrenceEditTools = ["delete_recurrence", "run_recurrence_now", "update_recurrence"];

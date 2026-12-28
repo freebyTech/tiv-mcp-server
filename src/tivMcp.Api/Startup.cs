@@ -200,6 +200,7 @@ public class Startup
       .WithTools<HoldingTools>()
       .WithTools<HoldingEditTools>()
       .WithTools<HoldingSaleTools>()
+      .WithTools<HoldingSplitTools>()
       .WithTools<RecurrenceEditTools>()
       .WithTools<AssetTools>()
       .WithTools<PlanningTools>()
