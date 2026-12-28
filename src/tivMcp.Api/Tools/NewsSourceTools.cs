@@ -129,7 +129,7 @@ public sealed class NewsSourceTools
   [Description(
     AdminHint
       + "Register a publisher whose own sitemaps are walked to collect its older articles (a backfill). "
-      + "Nothing is fetched by this call: the site is used the next time a backfill is run on the news service, which is not done through these tools. "
+      + "Nothing is fetched by this call: the site is used the next time a backfill is run, with run_news_backfill. "
       + "urlPattern is a regular expression an article address must match, so that tag, author and video pages are left out, for example 'cnbc\\.com/20\\d\\d/\\d\\d/\\d\\d/'. "
       + "A site whose id or address is already there is refused; confirm the site with the user first."
       + RetryHint
@@ -186,6 +186,186 @@ public sealed class NewsSourceTools
   }
 
   /// <summary>
+  /// PATCH sources/feeds/{id}
+  /// </summary>
+  [McpServerTool(Name = "update_news_feed", Title = "Change News Feed Options", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = false)]
+  [Description(
+    AdminHint
+      + "Change the options of a feed that is already there: its name, address, mode, how often it is read, parser, topics, ticker or terms. "
+      + "Give only what should change; everything left empty stays as it is. To empty an option, name it in clear. The id cannot be changed. "
+      + "Articles already collected are not touched. An address another feed already collects is refused. "
+      + "Read the feed with list_news_sources first, and confirm the change with the user. Repeating a call is safe."
+  )]
+  public async Task<string> UpdateNewsFeed(
+    [Description("The feed's id, as list_news_sources shows it.")] string id,
+    [Description("A new name as people read it, at most 200 characters. Leave empty to keep it.")] string? name = null,
+    [Description("A new RSS or Atom address (for mode 'news_sitemap', the sitemap's), starting with https:// or http://. Leave empty to keep it.")] string? url = null,
+    [Description("'fulltext_rss', 'fetch_page', 'rss_only' or 'news_sitemap'. Leave empty to keep it.")] string? mode = null,
+    [Description("How often the feed is read, in minutes, 5 to 10080. Leave empty to keep it.")] int? pollMinutes = null,
+    [Description("A source-specific parser; list_news_sources shows them under options. Leave empty to keep it.")] string? parser = null,
+    [Description("Topics added to every article from this feed, replacing the ones it has. Lower-case with underscores, at most 10. Leave empty to keep them.")] string[]? topics = null,
+    [Description("For a feed about one ticker only: the ticker, for example 'NVDA'. Leave empty to keep it.")] string? ticker = null,
+    [Description("What is known about reuse of the publisher's content. Leave empty to keep it.")] string? terms = null,
+    [Description("The address of the publisher's terms of use. Leave empty to keep it.")] string? termsUrl = null,
+    [Description("Options to empty: any of 'parser', 'topics', 'ticker', 'terms', 'termsUrl'. Leave empty for none.")] string[]? clear = null,
+    CancellationToken cancellationToken = default
+  )
+  {
+    var source = RequireSourceId(nameof(id), id, allowUpperCase: true);
+    var changes = new Dictionary<string, object?>();
+    if (ToolArguments.OptionalText(nameof(name), name) is { } newName)
+    {
+      changes["name"] = newName;
+    }
+    if (!string.IsNullOrWhiteSpace(url))
+    {
+      changes["url"] = RequireWebAddress(nameof(url), url);
+    }
+    if (!string.IsNullOrWhiteSpace(mode))
+    {
+      changes["mode"] = ToolArguments.RequireOneOf(nameof(mode), mode, FeedModes);
+    }
+    if (pollMinutes.HasValue)
+    {
+      ToolArguments.RequireRange(nameof(pollMinutes), pollMinutes.Value, 5, 10080);
+      changes["poll_minutes"] = pollMinutes.Value;
+    }
+    if (ToolArguments.OptionalText(nameof(parser), parser) is { } newParser)
+    {
+      changes["parser"] = newParser.ToLowerInvariant();
+    }
+    if (CleanList(topics) is { } newTopics)
+    {
+      changes["topics"] = newTopics;
+    }
+    if (ToolArguments.OptionalText(nameof(ticker), ticker) is { } newTicker)
+    {
+      changes["ticker"] = newTicker.ToUpperInvariant();
+    }
+    if (ToolArguments.OptionalText(nameof(terms), terms) is { } newTerms)
+    {
+      changes["terms"] = newTerms;
+    }
+    if (!string.IsNullOrWhiteSpace(termsUrl))
+    {
+      changes["terms_url"] = RequireWebAddress(nameof(termsUrl), termsUrl);
+    }
+    ApplyClear(changes, clear, FeedClearable);
+
+    return await ChangeAsync($"{SourcesPath}/feeds/{Uri.EscapeDataString(source)}", changes, cancellationToken);
+  }
+
+  /// <summary>
+  /// PATCH sources/backfill-sites/{id}
+  /// </summary>
+  [McpServerTool(Name = "update_news_backfill_site", Title = "Change News Backfill Site Options", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = false)]
+  [Description(
+    AdminHint
+      + "Change the options of a backfill site that is already there: its address, the pattern an article address must match, the sitemaps to start from, which child sitemaps are read, or the fewest words a page needs. "
+      + "Give only what should change; everything left empty stays as it is. To empty an option, name it in clear. The id cannot be changed. "
+      + "It applies to backfills run from now on; what was collected is not touched. Confirm the change with the user. Repeating a call is safe."
+  )]
+  public async Task<string> UpdateNewsBackfillSite(
+    [Description("The site's id, as list_news_sources shows it.")] string id,
+    [Description("A new site address, for example 'https://www.cnbc.com'. Leave empty to keep it.")] string? site = null,
+    [Description("A new regular expression that an article's address must match. Leave empty to keep it.")] string? urlPattern = null,
+    [Description("The sitemaps to start from, replacing the ones it has. At most 50. Leave empty to keep them.")] string[]? sitemaps = null,
+    [Description("A regular expression: only child sitemaps whose address matches it are read. Leave empty to keep it.")] string? childKeep = null,
+    [Description("Pages with this many words or fewer are not stored, 0 to 20000. Leave empty to keep it.")] int? minWords = null,
+    [Description("Options to empty: 'sitemaps' (then the ones the site's robots.txt declares are used) or 'childKeep' (then every child sitemap is read). Leave empty for none.")]
+      string[]? clear = null,
+    CancellationToken cancellationToken = default
+  )
+  {
+    var source = RequireSourceId(nameof(id), id, allowUpperCase: true);
+    var changes = new Dictionary<string, object?>();
+    if (!string.IsNullOrWhiteSpace(site))
+    {
+      changes["site"] = RequireWebAddress(nameof(site), site);
+    }
+    if (ToolArguments.OptionalText(nameof(urlPattern), urlPattern) is { } newPattern)
+    {
+      changes["url_pattern"] = newPattern;
+    }
+    if (CleanList(sitemaps) is { } newSitemaps)
+    {
+      changes["sitemaps"] = newSitemaps.Select((sitemap, index) => RequireWebAddress($"{nameof(sitemaps)} entry {index + 1}", sitemap)).ToList();
+    }
+    if (ToolArguments.OptionalText(nameof(childKeep), childKeep) is { } newChildKeep)
+    {
+      changes["child_keep"] = newChildKeep;
+    }
+    if (minWords.HasValue)
+    {
+      ToolArguments.RequireRange(nameof(minWords), minWords.Value, 0, 20000);
+      changes["min_words"] = minWords.Value;
+    }
+    ApplyClear(changes, clear, SiteClearable);
+
+    return await ChangeAsync($"{SourcesPath}/backfill-sites/{Uri.EscapeDataString(source)}", changes, cancellationToken);
+  }
+
+  /// <summary>
+  /// POST sources/backfill-sites/{id}/runs
+  /// </summary>
+  [McpServerTool(Name = "run_news_backfill", Title = "Run News Backfill", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = true)]
+  [Description(
+    AdminHint
+      + "Ask the news collector to backfill one registered site for a range of days: it reads the site's sitemaps for article addresses dated in the range and queues the ones it does not have. "
+      + "This only starts the work. The pages are then fetched over the following hours, at the polite pace each site allows, so nothing is collected yet when this answers. "
+      + "Follow it with get_news_backfill_status. One backfill a site at a time, at most 366 days each; a site that is switched off is refused. "
+      + "News is collected in production only: elsewhere this is refused, because nothing would run it. Confirm the site and the days with the user first."
+  )]
+  public async Task<string> RunNewsBackfill(
+    [Description("The backfill site's id, as list_news_sources shows it.")] string id,
+    [Description("The first day to collect, as YYYY-MM-DD, for example '2026-11-01'.")] string since,
+    [Description("The day after the last day to collect, as YYYY-MM-DD, for example '2026-12-01' for all of November.")] string until,
+    CancellationToken cancellationToken = default
+  )
+  {
+    var source = RequireSourceId(nameof(id), id, allowUpperCase: true);
+    var first = RequireDay(nameof(since), since);
+    var end = RequireDay(nameof(until), until);
+    if (first >= end)
+    {
+      throw new McpException("since must be a day before until.");
+    }
+    if (end.DayNumber - first.DayNumber > 366)
+    {
+      throw new McpException("At most 366 days in one backfill. Ask for a shorter range, or several one after another.");
+    }
+    var body = JsonSerializer.Serialize(new Dictionary<string, string> { ["since"] = first.ToString("yyyy-MM-dd"), ["until"] = end.ToString("yyyy-MM-dd") });
+
+    try
+    {
+      return await _finApi.PostJsonAsync($"{SourcesPath}/backfill-sites/{Uri.EscapeDataString(source)}/runs", body, cancellationToken);
+    }
+    catch (TivCallFailedException failure)
+    {
+      throw failure.During(
+        "Asking for the backfill failed.",
+        failure.OutcomeUnknown ? "It may or may not have been asked for. Check with get_news_backfill_status before retrying." : "No backfill was started."
+      );
+    }
+  }
+
+  /// <summary>
+  /// GET sources/backfill-sites/{id}/runs
+  /// </summary>
+  [McpServerTool(Name = "get_news_backfill_status", Title = "Get News Backfill Status", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+  [Description(
+    AdminHint
+      + "How a site's backfills are going: its latest requests (pending, running, done or failed, with how many article addresses were found and queued), "
+      + "how many queued addresses are still waiting to be fetched, and the queue by outcome (ok is stored; the others say why a page was not)."
+  )]
+  public Task<string> GetNewsBackfillStatus([Description("The backfill site's id, as list_news_sources shows it.")] string id, CancellationToken cancellationToken = default)
+  {
+    var source = RequireSourceId(nameof(id), id, allowUpperCase: true);
+
+    return _finApi.GetJsonAsync($"{SourcesPath}/backfill-sites/{Uri.EscapeDataString(source)}/runs", null, cancellationToken);
+  }
+
+  /// <summary>
   /// DELETE sources/feeds/{id} or DELETE sources/backfill-sites/{id}
   /// </summary>
   [McpServerTool(Name = "delete_news_source", Title = "Delete News Source", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = false)]
@@ -220,6 +400,67 @@ public sealed class NewsSourceTools
         failure.OutcomeUnknown ? "Some of it may have been removed. Check with list_news_sources, and call again to carry on: repeating is safe." : "Nothing was deleted."
       );
     }
+  }
+
+  // Option names as a tool caller writes them, and the field each one empties.
+  private static readonly Dictionary<string, (string Field, object? Empty)> FeedClearable = new(StringComparer.OrdinalIgnoreCase)
+  {
+    ["parser"] = ("parser", null),
+    ["topics"] = ("topics", null),
+    ["ticker"] = ("ticker", null),
+    ["terms"] = ("terms", null),
+    ["termsUrl"] = ("terms_url", null),
+  };
+
+  private static readonly Dictionary<string, (string Field, object? Empty)> SiteClearable = new(StringComparer.OrdinalIgnoreCase)
+  {
+    ["sitemaps"] = ("sitemaps", Array.Empty<string>()),
+    ["childKeep"] = ("child_keep", null),
+  };
+
+  private static void ApplyClear(Dictionary<string, object?> changes, string[]? clear, Dictionary<string, (string Field, object? Empty)> clearable)
+  {
+    foreach (var option in CleanList(clear) ?? [])
+    {
+      if (!clearable.TryGetValue(option, out var target))
+      {
+        throw new McpException($"clear can only name: {string.Join(", ", clearable.Keys)}. '{option}' cannot be emptied.");
+      }
+      if (changes.ContainsKey(target.Field))
+      {
+        throw new McpException($"'{option}' is given a new value and named in clear. Do one or the other.");
+      }
+      changes[target.Field] = target.Empty;
+    }
+  }
+
+  private async Task<string> ChangeAsync(string path, Dictionary<string, object?> changes, CancellationToken cancellationToken)
+  {
+    if (changes.Count == 0)
+    {
+      throw new McpException("Nothing to change: give at least one option a new value, or name one in clear.");
+    }
+    try
+    {
+      return await _finApi.PatchJsonAsync(path, JsonSerializer.Serialize(changes), cancellationToken);
+    }
+    catch (TivCallFailedException failure)
+    {
+      throw failure.During(
+        "Changing the source failed.",
+        failure.OutcomeUnknown ? "It may or may not have been changed. Check with list_news_sources; repeating the call is safe." : "Nothing was changed."
+      );
+    }
+  }
+
+  private static DateOnly RequireDay(string name, string? value)
+  {
+    var text = ToolArguments.RequireText(name, value);
+    if (!DateOnly.TryParseExact(text, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var day))
+    {
+      throw new McpException($"{name} must be a day written as YYYY-MM-DD, for example '2026-11-01'.");
+    }
+    return day;
   }
 
   private async Task<string> AddAsync(string path, string body, CancellationToken cancellationToken)

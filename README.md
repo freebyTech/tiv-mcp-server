@@ -315,6 +315,10 @@ these tools.
 | `add_news_feed`           | `POST sources/feeds`                                      | Add an RSS or Atom feed, or a publisher's news sitemap read as one (mode `news_sitemap`): id, name, address, mode, and optionally poll interval, parser, topics, ticker, terms and whether it starts switched on |
 | `add_news_backfill_site`  | `POST sources/backfill-sites`                             | Register a site whose sitemaps are walked for older articles: id, site, address pattern, and optionally sitemaps, child sitemap filter and minimum words |
 | `set_news_source_enabled` | `PUT sources/feeds/{id}/enabled`, `PUT sources/backfill-sites/{id}/enabled` | Switch a feed or backfill site on or off |
+| `update_news_feed`        | `PATCH sources/feeds/{id}`                                | Change a feed's options (name, address, mode, poll minutes, parser, topics, ticker, terms). Only what is given changes; `clear` empties an option |
+| `update_news_backfill_site` | `PATCH sources/backfill-sites/{id}`                     | Change a backfill site's options (address, address pattern, sitemaps, child sitemap filter, minimum words) the same way |
+| `run_news_backfill`       | `POST sources/backfill-sites/{id}/runs`                   | Ask the collector to backfill one site for a range of days (`since`, `until`). It only starts the work; refused where no collector runs |
+| `get_news_backfill_status` | `GET sources/backfill-sites/{id}/runs`                   | A site's latest backfill requests and how many queued addresses are still to be fetched |
 | `delete_news_source`      | `DELETE sources/feeds/{id}`, `DELETE sources/backfill-sites/{id}` | Delete a feed or backfill site for good. One that has collected articles is refused unless `deleteArticles` is true, which also removes every article collected from it, from the search as well; a large removal carries on after the call answers |
 
 Not covered: changing a source's other options and running a backfill.

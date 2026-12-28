@@ -245,4 +245,134 @@ public class NewsSourceToolsTests
     Assert.Equal("Deleting the source failed. trackItsValue refused this request: The feed 'fool_news' has 45923 collected articles. Nothing was deleted.", refused.Message);
     Assert.Equal("Deleting the source failed. No answer. Some of it may have been removed. Check with list_news_sources, and call again to carry on: repeating is safe.", unknown.Message);
   }
+
+  // ---- Changing a source's options ----
+
+  [Fact]
+  public async Task UpdateNewsFeed_sends_only_what_was_given_in_the_registrys_names()
+  {
+    await Tools.UpdateNewsFeed(" yahoo_t_BRK-B ", pollMinutes: 60, topics: [" rates ", "rates", "macro"], ticker: "brk-b", termsUrl: "https://example.com/terms");
+
+    var sent = Assert.Single(_finApi.Patches);
+    Assert.Equal("sources/feeds/yahoo_t_BRK-B", sent.Path);
+    Assert.Equal("""{"poll_minutes":60,"topics":["rates","macro"],"ticker":"BRK-B","terms_url":"https://example.com/terms"}""", sent.Body);
+  }
+
+  [Fact]
+  public async Task UpdateNewsFeed_can_change_the_address_and_mode_and_empty_an_option()
+  {
+    await Tools.UpdateNewsFeed("fed_press", name: " Fed press releases ", url: "https://example.com/news-sitemap.xml", mode: "news_sitemap", clear: ["parser", "TermsUrl"]);
+
+    Assert.Equal("""{"name":"Fed press releases","url":"https://example.com/news-sitemap.xml","mode":"news_sitemap","parser":null,"terms_url":null}""", Assert.Single(_finApi.Patches).Body);
+  }
+
+  [Fact]
+  public async Task UpdateNewsFeed_checks_its_arguments_before_anything_is_sent()
+  {
+    var nothing = await Assert.ThrowsAsync<McpException>(() => Tools.UpdateNewsFeed("fed_press"));
+    var badId = await Assert.ThrowsAsync<McpException>(() => Tools.UpdateNewsFeed("../admin", pollMinutes: 60));
+    var badMode = await Assert.ThrowsAsync<McpException>(() => Tools.UpdateNewsFeed("fed_press", mode: "telepathy"));
+    var badPoll = await Assert.ThrowsAsync<McpException>(() => Tools.UpdateNewsFeed("fed_press", pollMinutes: 1));
+    var badUrl = await Assert.ThrowsAsync<McpException>(() => Tools.UpdateNewsFeed("fed_press", url: "ftp://example.com/feed"));
+    var badClear = await Assert.ThrowsAsync<McpException>(() => Tools.UpdateNewsFeed("fed_press", clear: ["name"]));
+    var both = await Assert.ThrowsAsync<McpException>(() => Tools.UpdateNewsFeed("fed_press", parser: "zerohedge", clear: ["parser"]));
+
+    Assert.StartsWith("Nothing to change", nothing.Message);
+    Assert.StartsWith("id must be 3 to 64", badId.Message);
+    Assert.StartsWith("mode must be one of", badMode.Message);
+    Assert.Contains("pollMinutes", badPoll.Message);
+    Assert.StartsWith("url must be a full web address", badUrl.Message);
+    Assert.Equal("clear can only name: parser, topics, ticker, terms, termsUrl. 'name' cannot be emptied.", badClear.Message);
+    Assert.Equal("'parser' is given a new value and named in clear. Do one or the other.", both.Message);
+    Assert.Empty(_finApi.Patches);
+  }
+
+  [Fact]
+  public async Task UpdateNewsBackfillSite_sends_only_what_was_given_and_emptying_the_sitemaps_sends_none()
+  {
+    await Tools.UpdateNewsBackfillSite("cnbc", urlPattern: @"cnbc\.com/20\d\d/", minWords: 150, clear: ["sitemaps", "childKeep"]);
+
+    var sent = Assert.Single(_finApi.Patches);
+    Assert.Equal("sources/backfill-sites/cnbc", sent.Path);
+    Assert.Equal("""{"url_pattern":"cnbc\\.com/20\\d\\d/","min_words":150,"sitemaps":[],"child_keep":null}""", sent.Body);
+  }
+
+  [Fact]
+  public async Task UpdateNewsBackfillSite_checks_its_arguments_before_anything_is_sent()
+  {
+    var nothing = await Assert.ThrowsAsync<McpException>(() => Tools.UpdateNewsBackfillSite("cnbc"));
+    var badWords = await Assert.ThrowsAsync<McpException>(() => Tools.UpdateNewsBackfillSite("cnbc", minWords: -1));
+    var badSitemap = await Assert.ThrowsAsync<McpException>(() => Tools.UpdateNewsBackfillSite("cnbc", sitemaps: ["https://www.cnbc.com/sitemap.xml", "nope"]));
+    var badClear = await Assert.ThrowsAsync<McpException>(() => Tools.UpdateNewsBackfillSite("cnbc", clear: ["urlPattern"]));
+
+    Assert.StartsWith("Nothing to change", nothing.Message);
+    Assert.Contains("minWords", badWords.Message);
+    Assert.StartsWith("sitemaps entry 2 must be a full web address", badSitemap.Message);
+    Assert.StartsWith("clear can only name: sitemaps, childKeep.", badClear.Message);
+    Assert.Empty(_finApi.Patches);
+  }
+
+  [Fact]
+  public async Task A_change_that_fails_says_whether_anything_changed()
+  {
+    _finApi.PatchFailure = new TivCallFailedException("trackItsValue refused this request: That address is already collected by the feed 'ecb_press'.", 409, "financial news API", "ref12345");
+    var refused = await Assert.ThrowsAsync<TivCallFailedException>(() => Tools.UpdateNewsFeed("fed_press", url: "https://www.ecb.europa.eu/rss/press.html"));
+    _finApi.PatchFailure = new TivCallFailedException("No answer.", 0, "financial news API", "ref12345");
+    var unknown = await Assert.ThrowsAsync<TivCallFailedException>(() => Tools.UpdateNewsBackfillSite("cnbc", minWords: 10));
+
+    Assert.EndsWith("Nothing was changed.", refused.Message);
+    Assert.StartsWith("Changing the source failed.", refused.Message);
+    Assert.EndsWith("It may or may not have been changed. Check with list_news_sources; repeating the call is safe.", unknown.Message);
+  }
+
+  // ---- Running a backfill ----
+
+  [Fact]
+  public async Task RunNewsBackfill_is_one_post_with_the_days()
+  {
+    await Tools.RunNewsBackfill(" cnbc ", " 2026-11-01 ", "2026-12-01");
+
+    var sent = Assert.Single(_finApi.Posts);
+    Assert.Equal("sources/backfill-sites/cnbc/runs", sent.Path);
+    Assert.Equal("""{"since":"2026-11-01","until":"2026-12-01"}""", sent.Body);
+  }
+
+  [Theory]
+  [InlineData("2026-12-01", "2026-12-01", "since must be a day before until.")]
+  [InlineData("2026-12-02", "2026-12-01", "since must be a day before until.")]
+  [InlineData("2025-01-01", "2026-12-01", "At most 366 days in one backfill.")]
+  [InlineData("last week", "2026-12-01", "since must be a day written as YYYY-MM-DD")]
+  [InlineData("2026-12-01", "12/08/2026", "until must be a day written as YYYY-MM-DD")]
+  public async Task RunNewsBackfill_refuses_days_that_make_no_sense_before_anything_is_sent(string since, string until, string expected)
+  {
+    var error = await Assert.ThrowsAsync<McpException>(() => Tools.RunNewsBackfill("cnbc", since, until));
+
+    Assert.StartsWith(expected, error.Message);
+    Assert.Empty(_finApi.Posts);
+  }
+
+  [Fact]
+  public async Task A_backfill_that_could_not_be_asked_for_says_whether_one_started()
+  {
+    _finApi.PostFailure = new TivCallFailedException("trackItsValue refused this request: A backfill of 'cnbc' is already running.", 409, "financial news API", "ref12345");
+    var refused = await Assert.ThrowsAsync<TivCallFailedException>(() => Tools.RunNewsBackfill("cnbc", "2026-11-01", "2026-12-01"));
+    _finApi.PostFailure = new TivCallFailedException("No answer.", 0, "financial news API", "ref12345");
+    var unknown = await Assert.ThrowsAsync<TivCallFailedException>(() => Tools.RunNewsBackfill("cnbc", "2026-11-01", "2026-12-01"));
+
+    Assert.StartsWith("Asking for the backfill failed.", refused.Message);
+    Assert.EndsWith("No backfill was started.", refused.Message);
+    Assert.EndsWith("Check with get_news_backfill_status before retrying.", unknown.Message);
+  }
+
+  [Fact]
+  public async Task GetNewsBackfillStatus_is_one_read_of_the_sites_runs()
+  {
+    _finApi.JsonToReturn = """{"site":"cnbc","runs":[],"addresses_waiting":0,"queue":{}}""";
+
+    var answer = await Tools.GetNewsBackfillStatus(" cnbc ");
+
+    Assert.Equal("sources/backfill-sites/cnbc/runs", Assert.Single(_finApi.Gets).Path);
+    Assert.Equal(_finApi.JsonToReturn, answer);
+    await Assert.ThrowsAsync<McpException>(() => Tools.GetNewsBackfillStatus("../x"));
+  }
 }

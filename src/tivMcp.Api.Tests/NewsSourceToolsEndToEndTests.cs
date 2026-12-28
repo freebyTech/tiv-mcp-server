@@ -14,7 +14,18 @@ public class NewsSourceToolsEndToEndTests
 {
   private const string FinApiBaseUrl = "https://fin.example.test/fin";
 
-  private static readonly string[] NewsSourceTools = ["add_news_backfill_site", "add_news_feed", "delete_news_source", "list_news_sources", "set_news_source_enabled"];
+  private static readonly string[] NewsSourceTools =
+  [
+    "add_news_backfill_site",
+    "add_news_feed",
+    "delete_news_source",
+    "get_news_backfill_status",
+    "list_news_sources",
+    "run_news_backfill",
+    "set_news_source_enabled",
+    "update_news_backfill_site",
+    "update_news_feed",
+  ];
 
   private static readonly Dictionary<string, string?> WithFinApi = new() { ["MCPAPP:TIVFINAPIBASEURL"] = FinApiBaseUrl };
 
@@ -75,8 +86,9 @@ public class NewsSourceToolsEndToEndTests
       var annotations = tool.GetProperty("annotations");
       Assert.False(string.IsNullOrWhiteSpace(tool.GetProperty("title").GetString()));
       Assert.Equal(tool.GetProperty("title").GetString(), annotations.GetProperty("title").GetString());
-      Assert.Equal(name == "list_news_sources", annotations.GetProperty("readOnlyHint").GetBoolean());
-      Assert.Equal(name is "set_news_source_enabled" or "delete_news_source", annotations.GetProperty("destructiveHint").GetBoolean());
+      Assert.Equal(name is "list_news_sources" or "get_news_backfill_status", annotations.GetProperty("readOnlyHint").GetBoolean());
+      // Destructive: what replaces or removes something that was there. Adding a source and asking for a backfill do not.
+      Assert.Equal(name is "set_news_source_enabled" or "delete_news_source" or "update_news_feed" or "update_news_backfill_site", annotations.GetProperty("destructiveHint").GetBoolean());
       Assert.StartsWith("For trackItsValue administrators only", tool.GetProperty("description").GetString());
     }
     var titles = tools.Values.Select(tool => tool.GetProperty("title").GetString()).ToList();
