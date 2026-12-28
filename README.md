@@ -314,6 +314,18 @@ transactions are given by name.
 Not covered: recurring account transactions other than interest, editing an existing Set Value entry and image
 attachments. Holdings have their own tools, under [Changing holdings](#changing-holdings).
 
+### Changing recurring items
+
+A recurring item is a rule that posts a bill, income, payment or interest by itself. These change a rule that is
+already there; a new one (other than account interest, `set_up_account_interest`) is set up on the website, where
+the item it belongs to is chosen.
+
+| Tool                 | API endpoint                                            | Description |
+| -------------------- | ------------------------------------------------------- | ----------- |
+| `update_recurrence`  | `PATCH accounting/recurrences/{recurrenceId}`           | Pause or resume a rule, set or clear its end date, move its day, change its amount or name. Only what is given is sent |
+| `delete_recurrence`  | `DELETE accounting/recurrences/{recurrenceId}`          | Delete a rule that was never used. One with posted entries or closed months behind it is refused: pause or end it instead |
+| `run_recurrence_now` | `POST accounting/recurrences/{recurrenceId}/materialize` | Post what a rule is due up to a day (today by default). Safe to repeat |
+
 ### Managing news sources
 
 For trackItsValue administrators: where the financial news is collected from, and adding to it.
