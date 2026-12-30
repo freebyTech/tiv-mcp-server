@@ -43,6 +43,7 @@ All configuration comes from environment variables. Every setting in the table i
 | `MCPAPP__STSAUDIENCE`   | This server's own public URL including `/mcp`. Tokens must be issued for it, and it is published as the OAuth resource |
 | `MCPAPP__STSADDITIONALAUDIENCES` | Optional. Further audiences whose tokens are accepted, separated by commas. Empty by default: only tokens issued for this server are accepted. See "Calls from a first-party service" |
 | `MCPAPP__TIVFINAPIBASEURL` | Optional. Base URL of the trackItsValue financial news API. Only when it is set are the news source tools offered. See "Managing news sources" |
+| `MCPAPP__METERTOOLCALLS` | Optional, default `true`. `false` stops tool calls counting against the user's monthly assistant allowance. Set only on the internal copy, which the in-app advisor calls: its questions are counted against the advisor's own allowance. |
 
 ## Sign-in and authorization
 
@@ -205,8 +206,7 @@ summary it writes.
 ### Changing holdings
 
 Each of these is one request to the trackItsValue API, which saves it or refuses it; nothing is worked out here.
-The API tells the user's open pages that their holdings changed, so the website marks the lot. Selling, swapping
-and transferring holdings are not offered: they have tax consequences the website walks the user through.
+The API tells the user's open pages that their holdings changed, so the website marks the lot.
 
 | Tool             | API endpoint                              | Description                                                                 |
 | ---------------- | ----------------------------------------- | --------------------------------------------------------------------------- |
@@ -214,6 +214,35 @@ and transferring holdings are not offered: they have tax consequences the websit
 | `add_holding`    | `POST tracking/holdings`                  | Add one purchase lot to an account, or a watched asset when no account is given. `recordWithdrawal` also records the cost as a withdrawal from the account's cash |
 | `update_holding` | `PUT tracking/holdings/{holdingId}`       | Correct a lot. Every field is replaced, so read it with `get_holding` first  |
 | `remove_holding` | `DELETE tracking/holdings/{holdingId}`    | Remove a lot recorded by mistake. Refused when the lot has recorded sales    |
+
+### Selling, swapping and transferring holdings
+
+These record a disposal, which has tax consequences: the API works out the cost basis, the gain or loss and its
+term from the lots named, and writes the tax events. Nothing of that is worked out here. Each tool tells the
+assistant to show the user what will be recorded and get their yes first, and every one can be undone.
+
+| Tool                            | API endpoint                                    | Description |
+| ------------------------------- | ----------------------------------------------- | ----------- |
+| `list_holding_sale_categories`  | `GET tracking/holdings/sales/categories`        | The account categories the cash from a sale can go into |
+| `list_holding_transfer_targets` | `GET tracking/holdings/transfers/targets`       | The accounts a holding can be transferred into, with their categories |
+| `preview_holding_sale`          | `POST tracking/holdings/sales/preview`          | What a sale would record, per lot and in total, without recording it |
+| `sell_holding`                  | `POST tracking/holdings/sales/execute`          | Sell lots for cash: `lots` says how much comes from each lot; the total quantity sent is their sum |
+| `swap_holdings`                 | `POST tracking/holdings/swaps/execute`          | Swap one asset for another in the same account, as one record |
+| `transfer_holding`              | `POST tracking/holdings/transfers/execute`      | Change a lot's owner, account or label. `treatment` is `labelChange`, `contribution` or `taxableOwnershipChange`, sent as the API's number |
+| `reverse_holding_sale`          | `DELETE tracking/holdings/sales/{saleId}`, `POST tracking/holdings/journal/{eventGroupId}/reverse` | Undo a sale, swap or transfer |
+
+### Stock splits
+
+trackItsValue applies a split (or reverse split) to a user's lots by itself when the split happened after
+the lot was entered. A split from before a lot was entered may or may not be in the share count the user
+typed, so the user is asked; these tools read the questions and record the answers. An answer can be
+changed later, which also undoes a split that was applied automatically.
+
+| Tool                             | API endpoint                                 | Description |
+| -------------------------------- | -------------------------------------------- | ----------- |
+| `list_holding_split_questions`   | `GET tracking/holdings/splits/questions`     | The past splits the user has to be asked about, one per lot and split, with the share count each lot would have |
+| `list_holding_split_decisions`   | `GET tracking/holdings/splits/decisions`     | What was decided so far: applied (before and after) or already included; optional `holdingId` |
+| `answer_holding_split_questions` | `POST tracking/holdings/splits/answers`      | Apply a split to a lot, or record that the entered count already includes it. All answers are saved or none |
 
 ### Changing a budget
 
@@ -298,6 +327,18 @@ transactions are given by name.
 Not covered: recurring account transactions other than interest, editing an existing Set Value entry and image
 attachments. Holdings have their own tools, under [Changing holdings](#changing-holdings).
 
+### Changing recurring items
+
+A recurring item is a rule that posts a bill, income, payment or interest by itself. These change a rule that is
+already there; a new one (other than account interest, `set_up_account_interest`) is set up on the website, where
+the item it belongs to is chosen.
+
+| Tool                 | API endpoint                                            | Description |
+| -------------------- | ------------------------------------------------------- | ----------- |
+| `update_recurrence`  | `PATCH accounting/recurrences/{recurrenceId}`           | Pause or resume a rule, set or clear its end date, move its day, change its amount or name. Only what is given is sent |
+| `delete_recurrence`  | `DELETE accounting/recurrences/{recurrenceId}`          | Delete a rule that was never used. One with posted entries or closed months behind it is refused: pause or end it instead |
+| `run_recurrence_now` | `POST accounting/recurrences/{recurrenceId}/materialize` | Post what a rule is due up to a day (today by default). Safe to repeat |
+
 ### Managing news sources
 
 For trackItsValue administrators: where the financial news is collected from, and adding to it.
@@ -315,6 +356,10 @@ these tools.
 | `add_news_feed`           | `POST sources/feeds`                                      | Add an RSS or Atom feed, or a publisher's news sitemap read as one (mode `news_sitemap`): id, name, address, mode, and optionally poll interval, parser, topics, ticker, terms and whether it starts switched on |
 | `add_news_backfill_site`  | `POST sources/backfill-sites`                             | Register a site whose sitemaps are walked for older articles: id, site, address pattern, and optionally sitemaps, child sitemap filter and minimum words |
 | `set_news_source_enabled` | `PUT sources/feeds/{id}/enabled`, `PUT sources/backfill-sites/{id}/enabled` | Switch a feed or backfill site on or off |
+| `update_news_feed`        | `PATCH sources/feeds/{id}`                                | Change a feed's options (name, address, mode, poll minutes, parser, topics, ticker, terms). Only what is given changes; `clear` empties an option |
+| `update_news_backfill_site` | `PATCH sources/backfill-sites/{id}`                     | Change a backfill site's options (address, address pattern, sitemaps, child sitemap filter, minimum words) the same way |
+| `run_news_backfill`       | `POST sources/backfill-sites/{id}/runs`                   | Ask the collector to backfill one site for a range of days (`since`, `until`). It only starts the work; refused where no collector runs |
+| `get_news_backfill_status` | `GET sources/backfill-sites/{id}/runs`                   | A site's latest backfill requests and how many queued addresses are still to be fetched |
 | `delete_news_source`      | `DELETE sources/feeds/{id}`, `DELETE sources/backfill-sites/{id}` | Delete a feed or backfill site for good. One that has collected articles is refused unless `deleteArticles` is true, which also removes every article collected from it, from the search as well; a large removal carries on after the call answers |
 
 Not covered: changing a source's other options and running a backfill.

@@ -17,6 +17,11 @@ internal sealed class FakeTivApiClient : ITivApiClient
 
   public List<(string Path, string Body)> Posts { get; } = [];
 
+  public List<(string Path, string Body)> Patches { get; } = [];
+
+  /// <summary>When set, every PATCH fails with this error.</summary>
+  public Exception? PatchFailure { get; set; }
+
   public List<(string Path, string Body)> Deletes { get; } = [];
 
   public List<(string Path, IReadOnlyDictionary<string, string>? Query)> Calls { get; } = [];
@@ -41,6 +46,12 @@ internal sealed class FakeTivApiClient : ITivApiClient
       return Task.FromException<string>(failure);
     }
     return Task.FromResult(JsonByPath.GetValueOrDefault(path, JsonToReturn));
+  }
+
+  public Task<string> PatchJsonAsync(string path, string jsonBody, CancellationToken cancellationToken = default)
+  {
+    Patches.Add((path, jsonBody));
+    return PatchFailure != null ? Task.FromException<string>(PatchFailure) : Task.FromResult(JsonToReturn);
   }
 
   public Task<string> PutJsonAsync(string path, string jsonBody, CancellationToken cancellationToken = default)
