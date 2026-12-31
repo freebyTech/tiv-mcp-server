@@ -44,6 +44,7 @@ public class ToolsEndToEndTests
     "get_server_info",
     "get_total_wealth_outlook",
     "get_user_status",
+    "list_finances",
     "preview_holding_sale",
     "list_account_options",
     "list_accounts",
@@ -94,6 +95,7 @@ public class ToolsEndToEndTests
   // Tools that change the user's data. Assistants are told so, and may ask the user first.
   private static readonly string[] WriteTools =
   [
+    "use_finances",
     "add_actual",
     "add_actuals",
     "add_category",
@@ -132,6 +134,7 @@ public class ToolsEndToEndTests
   // Write tools that only ever add something; every other write tool replaces or removes data.
   private static readonly string[] AdditiveTools =
   [
+    "use_finances",
     "add_account_category",
     "add_account_transaction",
     "add_actual",
@@ -925,7 +928,8 @@ public class ToolsEndToEndTests
     // verify_account_transactions saves no budget, and says itself that repeating it is safe.
     Assert.All(
       // The holdings tools save no budget either: each is one request the API saves whole or refuses.
-      WriteTools.Except(["create_budget", "create_budget_from_answers", "verify_account_transactions"]).Except(AccountManagementTools).Except(HoldingEditTools).Except(RecurrenceEditTools),
+      // use_finances saves nothing of the budget: it records where the assistant works.
+      WriteTools.Except(["create_budget", "create_budget_from_answers", "verify_account_transactions", "use_finances"]).Except(AccountManagementTools).Except(HoldingEditTools).Except(RecurrenceEditTools),
       name => Assert.Contains("check with get_budget_summary before retrying", descriptions[name])
     );
     // The account tools that save through the account page's Save say the same about the accounts.
