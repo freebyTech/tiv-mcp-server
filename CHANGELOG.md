@@ -5,6 +5,10 @@ All notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `list_finances` and `use_finances`: Finance Sharing for assistants. A person invited into someone else's Finances (as a co-editor or a viewer) can tell their assistant to work there; the trackItsValue API stores the choice (`PUT finances/assistant`) and applies it to every call from an assistant token until it is changed, falling back to the user's own Finances if the membership ends. `list_finances` shows what is shared and where the assistant currently works. Changes made there are saved to the owner's data under the user's name; viewers are refused every change.
+
 ### Fixed
 
 - `get_holdings_overview` and `get_holdings_for_month` now return a short text summary: totals, then each account with one line per asset. They returned the API's full holdings JSON, with every purchase lot and its transactions, which for a user with a long history ran to megabytes and could not be read by an assistant. The same pattern as `get_budget_summary` and `get_accounts_summary`: the JSON comes from the trackItsValue API (`tracking/holdings/summary`) and the agent API (`budget-agent/summarize-holdings`) turns it into text. For single lots use `list_open_lots` or `get_account_holdings`.

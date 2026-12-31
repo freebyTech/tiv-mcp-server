@@ -192,6 +192,7 @@ public class Startup
         filters.AddCallToolFilter(ToolCallMetering.Filter);
       })
       .WithTools<ServerInfoTools>()
+      .WithTools<FinancesTools>()
       .WithTools<BudgetTools>()
       .WithTools<AccountTools>()
       .WithTools<AccountEditTools>()

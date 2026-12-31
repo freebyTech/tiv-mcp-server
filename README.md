@@ -174,6 +174,8 @@ summary it writes.
 | `get_accounts_overview`    | `GET accounting/accounts/all/{year}/{month}`      | All accounts for one month, with balances and that month's transactions     |
 | `get_accounts_summary`     | the same, then agent `POST budget-agent/summarize-accounts` | All accounts for one month as a short text summary; far smaller than `get_accounts_overview` |
 | `get_user_status`          | `GET user/status`                                 | The user's level, experience points and counts of budgets and accounts      |
+| `list_finances`            | `GET finances/memberships`, `GET finances/assistant` | The Finances the user can work in (their own and those shared with them, with role and status) and where this assistant works now |
+| `use_finances`             | `PUT finances/assistant`                          | Point this assistant at a Finances the user has joined, or back at their own. Remembered until changed; every other tool then works there |
 | `list_trend_items`         | `GET budgeting/lineage/groups`                    | The budget items that can be followed across months, each with its id. Needs level 4 |
 | `get_item_trends`          | `GET budgeting/lineage/trends?continuanceIds=`    | Budgeted and actual amounts per month for the given items. Needs level 4    |
 | `get_total_wealth_outlook` | `GET dashboards/total-wealth?range=`              | Wealth over time, one point per closed month                                |
